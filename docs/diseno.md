@@ -124,3 +124,8 @@ Se mantendrá la entrada mediante archivos de texto, descartando el ingreso inte
 Queda pendiente confirmar si se proporcionará a Gemini la base de conocimiento completa o una selección de sus secciones. También queda pendiente confirmar la revisión de las doce consultas originales de `inbox/`.
 
 Los ejemplos de este documento son ilustrativos y se basan en la documentación institucional; no constituyen pruebas ejecutadas. El diseño podrá actualizarse durante el desarrollo para reflejar las decisiones del equipo y los resultados comprobados.
+
+## Referencia técnica
+
+El contrato JSON y la política de estados se encuentran definidos en la
+[especificación técnica del proyecto](../especificacion_tecnica.md).
