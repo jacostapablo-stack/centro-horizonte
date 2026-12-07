@@ -53,7 +53,7 @@ Su función es leer las consultas de la carpeta `inbox/`, enviarlas al Webhook d
 
 Para ejecutar el procesador se necesitan:
 
-- Python 3.
+- Python 3.11
 - `processor.py`.
 - `http_client.py`.
 - `config.json`.
@@ -83,7 +83,7 @@ Ejemplo de configuración:
 Desde la carpeta principal del proyecto, ejecutar:
 
 ```bash
-python3 processor.py
+python3.11 processor.py
 ```
 
 ### Gestión de resultados
