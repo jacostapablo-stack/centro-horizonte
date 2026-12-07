@@ -42,3 +42,57 @@ Durante el proyecto, reemplacen esta sección con información concreta:
 - Presentación y demostración en `presentacion/README.md`.
 
 Antes de entregar, el README debe describir su solución y contener comandos que hayan comprobado.
+
+## Ejecución del procesador Python
+
+El archivo `processor.py` es el punto de entrada del procesador de consultas del Centro Horizonte.
+
+Su función es leer las consultas de la carpeta `inbox/`, enviarlas al Webhook de n8n mediante `call_n8n` y guardar los resultados en un archivo JSON para conservar los estados entre ejecuciones.
+
+### Requisitos
+
+Para ejecutar el procesador se necesitan:
+
+- Python 3.
+- `processor.py`.
+- `http_client.py`.
+- `config.json`.
+- Una carpeta `inbox/` con los archivos de consultas `.txt`.
+- El Webhook de n8n disponible.
+
+### Configuración
+
+Crear `config.json` a partir de `config.example.json` y configurar los siguientes valores:
+
+- `webhook_url`: dirección del Webhook de n8n.
+- `inbox_dir`: carpeta que contiene las consultas.
+- `state_file`: ubicación del archivo donde se guardan los resultados.
+
+Ejemplo de configuración:
+
+```json
+{
+  "webhook_url": "URL_DEL_WEBHOOK",
+  "inbox_dir": "inbox",
+  "state_file": "data/state.json"
+}
+```
+
+### Ejecución
+
+Desde la carpeta principal del proyecto, ejecutar:
+
+```bash
+python3 processor.py
+```
+
+### Gestión de resultados
+
+El procesador conserva los resultados en un archivo JSON.
+
+- `resolved`: consulta resuelta correctamente.
+- `needs_review`: consulta derivada a revisión humana.
+- `error`: error técnico que permite volver a intentar la consulta en una ejecución posterior.
+
+Las consultas finalizadas no se envían nuevamente a n8n. Las consultas con errores pueden reintentarse en otra ejecución.
+
