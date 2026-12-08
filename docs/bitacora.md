@@ -1,16 +1,12 @@
-# Bitácora – Proyecto Final Centro Horizonte
+# Bitácora del equipo – Proyecto Final Centro Horizonte
 
-## Integrantes del equipo
+## Integrantes y acuerdos
 
 - Pablo Acosta.
 - Matías Cardozo.
 - Noelia Rodríguez.
 
 **Fecha de entrega:** martes 15 de diciembre de 2026.
-
-## 03/12/2026 – Organización inicial, análisis y diseño
-
-### Organización del equipo
 
 Se coordinaron los horarios de trabajo y se establecieron las metas de la primera semana. Se definió una distribución inicial de responsabilidades que contempla la disponibilidad de los integrantes y la posibilidad de aprovechar los conocimientos de cada uno durante las diferentes etapas del proyecto.
 
@@ -25,7 +21,21 @@ Se coordinaron los horarios de trabajo y se establecieron las metas de la primer
 
 La distribución podrá actualizarse durante el desarrollo. Se procurará que todos los integrantes comprendan el funcionamiento de los componentes y las decisiones adoptadas.
 
-### Actividades realizadas
+Se utilizará un único documento de bitácora, con una entrada por sesión relevante, identificada por fecha e hito. Se mantendrá el formato de ocho campos de la plantilla y se procurará que todos los integrantes comprendan el trabajo de sus pares.
+
+## Registro de trabajo
+
+### 01/12/2026 – Tarea 0: organización inicial, análisis y diseño
+
+#### Fecha y participantes
+
+1 de diciembre de 2026. Pablo Acosta, Matías Cardozo y Noelia Rodríguez (primera reunión del equipo).
+
+#### Propósito de la sesión
+
+Organizar el equipo, analizar la consigna y definir el diseño inicial y las metas de la primera semana.
+
+#### Cambios realizados y evidencia asociada
 
 - Análisis de la consigna general.
 - Revisión de la documentación técnica e institucional proporcionada.
@@ -34,7 +44,9 @@ La distribución podrá actualizarse durante el desarrollo. Se procurará que to
 - Análisis de la política de estados.
 - Coordinación inicial del equipo.
 
-### Decisiones iniciales de diseño
+La distribución inicial de responsabilidades se recoge en el apartado Integrantes y acuerdos.
+
+#### Decisiones y motivos
 
 - **Python:** adquisición, validación, procesamiento técnico y persistencia.
 - **n8n:** recepción, contextualización, integración y devolución.
@@ -42,21 +54,29 @@ La distribución podrá actualizarse durante el desarrollo. Se procurará que to
 - Diferenciación entre los estados funcionales (`resolved` y `needs_review`) y los fallos técnicos (`error`).
 - Adquisición de consultas mediante archivos de texto, descartando la alternativa de ingreso interactivo mediante `input()`, por no corresponder al alcance de la consigna.
 
-### Uso de inteligencia artificial
+#### Dificultades y cómo se investigaron
+
+Se analizaron alternativas de adquisición de consultas y los límites de responsabilidad de cada componente mediante la revisión de la especificación técnica.
+
+#### Uso de IA o ayuda externa y cómo se verificó
 
 Pablo Acosta utilizó ChatGPT como herramienta de apoyo para analizar los requisitos, comprender conceptos técnicos, discutir alternativas y elaborar el diseño inicial.
 
 Se contrastaron las propuestas con la especificación técnica. Por ejemplo, se descartó la entrada interactiva mediante `input()` porque la consigna establece la lectura de archivos de texto. También se discutió la conveniencia de separar la validación técnica de Python de la interpretación semántica de Gemini, evitando restricciones de caracteres no exigidas por la especificación.
 
-### Objetivo de la semana 1
+#### Material generado que se corrigió o descartó y motivo
+
+Se descartó la alternativa de ingreso interactivo mediante `input()` por no ajustarse a la consigna. Se discutieron restricciones de caracteres no exigidas por la especificación.
+
+#### Próximos pasos y responsables
+
+**Objetivo de la semana 1**
 
 Completar para el martes 8 de diciembre de 2026:
 
 - Tarea 0: analizar el problema y diseñar la solución.
 - Tarea 1: preparar y verificar el entorno.
 - Tarea 2: desarrollar el procesador Python.
-
-### Próximos pasos
 
 - Confirmar la lectura de las doce consultas originales de `inbox/`.
 - Consolidar `docs/diseno.md`.
@@ -65,3 +85,280 @@ Completar para el martes 8 de diciembre de 2026:
 - Desarrollar el procesador Python.
 
 **Estado del registro:** diseño conceptual y organización inicial. Las tareas de implementación y las pruebas todavía no se registran como realizadas.
+
+Los responsables son los definidos en la distribución inicial de responsabilidades.
+
+---
+
+### 04–05/12/2026 – Tarea 1: preparación y verificación del entorno
+
+#### Fecha y participantes
+
+4 y 5 de diciembre de 2026. Responsable: Pablo Acosta.
+
+#### Propósito de la sesión
+
+Se preparó el entorno local siguiendo `guia_de_inicio.md`, utilizando el Compose original del starter sin modificar su configuración.
+
+#### Cambios realizados y evidencia asociada
+
+##### 1. Verificación de requisitos e instalación de Python
+
+Se comprobó el funcionamiento de Docker y Docker Compose. Se detectó que el intérprete de Python disponible inicialmente era la versión 3.9, inferior a la requerida. Se instaló Python 3.11 mediante Homebrew, sin sustituir el intérprete original de Apple.
+
+```bash
+python3 --version
+which -a python3
+brew --version
+brew info python@3.11
+brew list --versions python@3.11
+brew install python@3.11
+python3.11 --version
+```
+
+La primera tentativa de instalación no se completó. Se revisó la solicitud de confirmación de Homebrew, comprobando que correspondía a Python y sus dependencias, y se autorizó la instalación.
+
+**Resultado:** Python 3.11.18 instalado y verificado. No se instalaron bibliotecas externas de Python.
+
+##### 2. Creación e inicio del contenedor de n8n
+
+Desde el directorio `centro-horizonte` se ejecutó:
+
+```bash
+docker compose up -d --wait
+docker compose ps
+```
+
+Se descargó la imagen `docker.n8n.io/n8nio/n8n:2.46.5` y se creó e inició el contenedor correctamente, con estado `healthy`.
+
+##### 3. Configuración de n8n y credencial de Gemini
+
+Se accedió mediante el navegador a `http://localhost:5678`, se creó la cuenta local y se configuró la credencial `Google Gemini(PaLM) API` con una clave individual de Google AI Studio.
+
+**Resultado:** prueba de conexión exitosa. La clave se incorporó mediante el gestor de credenciales de n8n, sin incluirla en el código, el prompt, las capturas, la configuración del procesador ni el repositorio.
+
+##### 4. Hallazgo técnico: cuotas gratuitas de Gemini
+
+Se consultaron los límites de frecuencia por modelo en Google AI Studio. El modelo previsto, `gemini-3.5-flash-lite`, figura con las siguientes cuotas gratuitas:
+
+| Indicador | Límite |
+|---|---:|
+| Solicitudes por minuto (RPM) | 15 |
+| Tokens por minuto (TPM) | 250.000 |
+| Solicitudes por día (RPD) | 20 |
+
+El límite diario constituye un condicionante para la planificación de las pruebas. Si se realiza una solicitud por consulta, procesar las doce consultas originales consume el 60 % de la cuota diaria y deja ocho solicitudes disponibles. Comparar los resultados antes y después de una mejora mediante dos ejecuciones completas requeriría al menos 24 solicitudes, superando el límite diario.
+
+Se deberá distribuir la ejecución de las pruebas entre distintos períodos de cuota para mantener el uso gratuito. La cuota asignada y la conexión exitosa de la credencial son verificaciones preliminares; todavía no se ha comprobado una solicitud efectiva al modelo específico. Si el modelo no estuviera disponible, se consultará al mentor antes de sustituirlo.
+
+##### 5. Verificación de la versión de n8n
+
+```bash
+docker compose exec n8n n8n --version
+```
+
+Resultado:
+
+```text
+2.46.5
+```
+
+La versión ejecutada coincide con la exigida por la consigna.
+
+##### 6. Verificación de la documentación institucional y del montaje de solo lectura
+
+```bash
+docker compose exec n8n ls -l /files/knowledge/knowledge_base.md
+```
+
+Resultado:
+
+```text
+-rw-rw-r-- 1 node node 3020 Nov 6 11:48 /files/knowledge/knowledge_base.md
+```
+
+Se comprobó la disponibilidad de la base de conocimiento dentro del contenedor. Dado que los permisos mostrados por `ls` no demuestran por sí solos que el montaje sea de solo lectura, se inspeccionó adicionalmente la configuración efectiva del contenedor:
+
+```bash
+docker inspect centro-horizonte-n8n-1 --format '{{json .Mounts}}' | python3.11 -m json.tool
+```
+
+Valores observados para la comprobación del montaje:
+
+```json
+{
+  "Mode": "ro",
+  "RW": false
+}
+```
+
+Estos valores indican un montaje de solo lectura. La comprobación se realizó sin intentar escribir en la documentación ni modificar la configuración del starter.
+
+##### Balance de la tarea
+
+| Requisito | Resultado |
+|---|---|
+| Python 3.11 o posterior | Verificado: 3.11.18 |
+| Docker y Docker Compose | Verificados |
+| Compose original | Utilizado sin modificaciones |
+| Contenedor n8n | Healthy |
+| Versión de n8n | Verificada: 2.46.5 |
+| Acceso a n8n local | Verificado |
+| Credencial de Gemini | Conexión exitosa |
+| Cuotas gratuitas del modelo | Verificadas |
+| Documentación institucional | Disponible dentro del contenedor |
+| Montaje de solo lectura | Inspeccionado: `Mode: ro`, `RW: false` |
+
+#### Decisiones y motivos
+
+Se instaló Python 3.11 mediante Homebrew sin sustituir el intérprete original de Apple. Se mantuvo el Compose original y se utilizó el gestor de credenciales de n8n para evitar incluir la clave en los archivos del proyecto. Las cuotas observadas condicionan la distribución temporal de las pruebas.
+
+#### Dificultades y cómo se investigaron
+
+La primera tentativa de instalación de Python no se completó; se revisó y autorizó la solicitud de confirmación de Homebrew. Se inspeccionó el montaje efectivo del contenedor porque `ls` no demuestra por sí solo el carácter de solo lectura. Se consultaron los límites de Gemini en Google AI Studio.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT para interpretar los comandos, analizar el problema de instalación de Python y comprender las verificaciones del entorno. Se contrastaron las indicaciones con la guía y los resultados de la terminal. Se distinguió entre comprobar la presencia del archivo y verificar los permisos del montaje, así como entre validar la credencial de Gemini y comprobar una solicitud efectiva al modelo.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se corrigió la interpretación de la verificación del montaje: la presencia y los permisos del archivo no bastaban para demostrar que el montaje era de solo lectura. No se registran otros materiales descartados en esta sesión.
+
+#### Próximos pasos y responsables
+
+Se completaron las verificaciones de la guía de inicio. Queda pendiente realizar una solicitud efectiva al modelo durante el desarrollo y planificar las pruebas teniendo en cuenta las cuotas observadas.
+
+Pablo: continuar las verificaciones del entorno cuando corresponda. Equipo: distribuir las pruebas conforme a las cuotas observadas.
+
+---
+
+### 06/12/2026 – Coordinación y planificación de la segunda semana; tareas 2 y 3
+
+#### Fecha y participantes
+
+6 de diciembre de 2026. Pablo Acosta, Matías Cardozo y Noelia Rodríguez. Coordinación a través de Discord.
+
+#### Propósito de la sesión
+
+Organizar la segunda semana de trabajo y establecer los hitos de desarrollo, integración, pruebas y entrega.
+
+#### Cambios realizados y evidencia asociada
+
+- Coordinación del equipo a través de Discord para organizar la segunda semana de trabajo, establecer objetivos y definir los plazos de integración, pruebas y entrega.
+- Matías entrega una primera implementación de `processor.py`, con una estructura modular y abundantes comentarios que documentan las funciones y operaciones realizadas.
+- Pablo comienza un proceso de lectura y análisis del código con asistencia de ChatGPT, orientado a comprender su funcionamiento, identificar las decisiones técnicas adoptadas y elaborar un borrador para incorporar al documento de diseño.
+- Noelia avanza en el desarrollo del workflow de n8n, correspondiente a la tarea 3.
+
+#### Decisiones y motivos
+
+Se propuso finalizar anticipadamente el proyecto para reservar una jornada de preparación colectiva de la presentación oral.
+
+##### Calendario de trabajo para la segunda semana
+
+Se elaboró y compartió a través de Discord la siguiente propuesta de cronograma:
+
+**Propuesta de cronograma – Centro Horizonte**
+
+La meta es terminar y entregar el proyecto el domingo 13/12 y dedicar el lunes 14 a preparar y practicar colectivamente la presentación oral.
+
+**Calendario e hitos**
+
+- **Domingo 6 y lunes 7:** comenzar el workflow de n8n y avanzar en `processor.py`.
+- **Martes 8:** finalizar el procesador Python y el workflow (tareas 2 y 3).
+- **Miércoles 9 y jueves 10:** integración, pruebas y correcciones (tareas 4 y 5).
+- **Viernes 11:** consolidar la entrega (tarea 6).
+- **Sábado 12:** margen para resolver dificultades pendientes.
+- **Domingo 13:** revisión final y entrega anticipada.
+- **Lunes 14:** reunión del equipo, preparación y ensayo de la presentación oral.
+- **Martes 15:** fecha oficial de entrega.
+
+Es importante mantener actualizada la bitácora durante todo el proceso y que los tres comprendamos el funcionamiento integral del proyecto.
+
+#### Dificultades y cómo se investigaron
+
+No se registran dificultades técnicas específicas de esta sesión.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT como herramienta de asistencia para la planificación del trabajo colectivo y el estudio del código Python. Se inició un análisis detallado de las funciones, las estructuras de datos, los métodos utilizados y las decisiones de implementación, con el objetivo de fortalecer la comprensión del programa y preparar su documentación técnica.
+
+El análisis se apoyó en la lectura de `processor.py`; las pruebas experimentales quedan pendientes.
+
+#### Material generado que se corrigió o descartó y motivo
+
+No se registran materiales corregidos o descartados en esta sesión.
+
+#### Próximos pasos y responsables
+
+Matías: continuar la tarea 2. Noelia: continuar la tarea 3. Pablo: avanzar en la lectura del procesador y el borrador de diseño. Equipo: seguir el cronograma propuesto.
+
+---
+
+### 07/12/2026 – Tareas 2 y 3: análisis del procesador y consolidación de la documentación
+
+#### Fecha y participantes
+
+7 de diciembre de 2026. Pablo Acosta (análisis y documentación); Noelia Rodríguez (avance del workflow). Se estudió el código desarrollado por Matías Cardozo.
+
+#### Propósito de la sesión
+
+Comprender el funcionamiento integral de `processor.py` y fundamentar las decisiones técnicas en el documento de diseño, mientras avanza el workflow.
+
+#### Cambios realizados y evidencia asociada
+
+- Se continúa el análisis de `processor.py`, recorriendo la totalidad del código y estudiando las responsabilidades de cada función.
+- Pablo consolida, con asistencia de ChatGPT, el borrador de documentación técnica sobre el diseño y la implementación del procesador desarrollado por Matías.
+- Noelia continúa avanzando en la construcción del workflow de n8n.
+
+##### Documentación del procesador Python
+
+El análisis del código permitió identificar y fundamentar las principales características de la implementación:
+
+- Modularidad y separación de responsabilidades.
+- Utilización de la biblioteca estándar de Python.
+- Gestión de rutas mediante la clase `Path`.
+- Configuración externa y portabilidad.
+- Serialización y deserialización de datos JSON.
+- Validación estructural del contrato de comunicación entre Python y n8n.
+- Gestión de estados y persistencia de resultados.
+- Escritura atómica mediante archivos temporales.
+- Programación defensiva, manejo y propagación de excepciones.
+- Control del flujo de ejecución y prevención del reprocesamiento innecesario de consultas finalizadas.
+
+Se elaboró una sección en formato Markdown para incorporar a `docs/diseno.md`. Cada decisión técnica se fundamentó mediante fragmentos del código fuente, referencias a sus líneas y explicaciones de su funcionamiento, ventajas y limitaciones.
+
+Durante la madrugada del martes 8/12, la incorporación del documento se realizó mediante comandos de terminal, utilizando `cat` y el operador de redirección `>>`. Se verificó mediante Git la incorporación de 607 líneas, sin eliminar contenido preexistente.
+
+#### Decisiones y motivos
+
+Se decidió documentar cada función y decisión técnica mediante fragmentos del código fuente, referencias a líneas y explicaciones de su funcionamiento, ventajas y limitaciones. Se distinguió el análisis estático de las pruebas experimentales.
+
+#### Dificultades y cómo se investigaron
+
+Se estudiaron los conceptos de programación necesarios para comprender el código mediante preguntas, ejemplos y lectura detallada. No se registran fallos de ejecución comprobados en esta sesión.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+ChatGPT se utilizó como herramienta de apoyo para la lectura comprensiva del código, la explicación de conceptos de programación y la elaboración de documentación técnica.
+
+El trabajo no se limitó a generar una descripción automatizada del programa, sino que consistió en un proceso iterativo de estudio, formulación de preguntas, análisis de ejemplos y discusión de las decisiones técnicas presentes en la implementación.
+
+Este proceso permitió ampliar la comprensión del código desarrollado por otro integrante del equipo, favoreciendo la apropiación colectiva del proyecto y la preparación de su defensa oral.
+
+La comprobación documental se realizó contrastando las explicaciones con el código fuente; la incorporación se verificó mediante `git diff --stat -- docs/diseno.md`.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se amplió el borrador descriptivo inicial para respaldar cada aspecto, función y decisión con ejemplos de código. No se registran otros materiales descartados.
+
+#### Próximos pasos y responsables
+
+- Completar el desarrollo del workflow de n8n.
+- Realizar pruebas aisladas del procesador Python.
+- Verificar experimentalmente los comportamientos identificados durante el análisis del código.
+- Avanzar hacia la integración de Python, n8n y Gemini, conforme al cronograma establecido.
+
+Las conclusiones técnicas documentadas hasta el momento se fundamentan en el análisis estático del código. Su comprobación experimental queda pendiente para las etapas de integración y pruebas.
+
+Noelia: completar el workflow. Pablo y Matías: avanzar en las pruebas del procesador. Equipo: integración y pruebas conforme al cronograma.
