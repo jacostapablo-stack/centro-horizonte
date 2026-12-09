@@ -736,3 +736,65 @@ La etapa de pruebas deberá contrastar este comportamiento previsto con resultad
 Como observaciones adicionales de lectura, la comprobación del estado anterior en las líneas 281–284 se realiza antes del bloque `try` por consulta y presupone que el valor `status` almacenado es apto para una consulta de pertenencia al conjunto. Un registro mal formado podría incumplir ese supuesto. Asimismo, el mensaje `[CORRECTO]` se imprime antes de guardar físicamente el resultado (líneas 319–340), por lo que no prueba por sí solo que la persistencia haya tenido éxito.
 
 Estas observaciones no implican modificaciones del código ni resultados de pruebas. La evidencia experimental y los ajustes que eventualmente se justifiquen deberán documentarse en `docs/pruebas.md` y en la bitácora del proyecto.
+
+---
+
+## 7. Workflow de automatización en n8n
+
+**Nombre en n8n:** `My workflow`
+
+### 7.1. Objetivo y arquitectura
+
+Se desarrolló un workflow en n8n para recibir consultas institucionales, contrastarlas con la base de conocimiento del Centro Horizonte y generar respuestas estructuradas.
+
+El flujo está compuesto por los siguientes nodos:
+
+1. **Webhook:** recibe las consultas mediante la ruta `consultas`.
+2. **Read/Write Files from Disk:** lee el archivo institucional `knowledge_base.md`.
+3. **Extract from File:** extrae el contenido del archivo para utilizarlo en el procesamiento.
+4. **Basic LLM Chain:** construye la consulta al modelo a partir de la pregunta y el contenido institucional.
+5. **Google Gemini Chat Model:** utiliza Gemini 3.5 Flash Lite para interpretar la consulta y elaborar la respuesta.
+6. **Code in JavaScript:** verifica y procesa la estructura de la respuesta.
+7. **Respond to Webhook:** devuelve el resultado al sistema que realizó la solicitud.
+
+### 7.2. Uso de la base de conocimiento
+
+El workflow utiliza `knowledge_base.md` como fuente de información institucional. El contenido extraído se incorpora al contexto enviado al modelo.
+
+Las respuestas deben basarse exclusivamente en la información proporcionada por esta fuente. No se deben inventar fechas, requisitos, costos, actividades ni servicios que no estén respaldados por la documentación.
+
+### 7.3. Criterios de clasificación y derivación
+
+Se definieron dos estados principales:
+
+- `resolved`: se utiliza cuando la información necesaria está explícitamente respaldada por la base de conocimiento y no requiere intervención humana.
+- `needs_review`: se utiliza cuando falta información, existe ambigüedad, la consulta está fuera del alcance institucional documentado o se necesita una intervención humana.
+
+Cuando una consulta contiene varios puntos y alguno requiere revisión, se deriva la consulta completa mediante `needs_review`.
+
+La ausencia de información publicada no se interpreta como una confirmación negativa sobre una actividad o servicio. Si un dato no está documentado, debe indicarse que requiere revisión, sin afirmar que la actividad o el servicio no existe.
+
+### 7.4. Contrato de respuesta
+
+El workflow genera una respuesta en formato JSON con seis campos:
+
+- `id`: identificador de la consulta.
+- `status`: estado de resolución (`resolved` o `needs_review`).
+- `category`: categoría institucional correspondiente.
+- `answer`: respuesta destinada al usuario.
+- `reason`: motivo de la resolución o de la derivación.
+- `sources`: fuentes institucionales utilizadas.
+
+Las categorías contempladas son `institucion`, `cursos`, `inscripciones`, `horarios`, `calendario`, `certificaciones` y `fuera_de_alcance`.
+
+El nodo JavaScript verifica la estructura de la respuesta antes de devolverla mediante el Webhook.
+
+### 7.5. Pruebas funcionales realizadas
+
+Se realizaron pruebas mediante solicitudes HTTP al Webhook:
+
+- **Prueba `prueba_017`:** consulta sobre los requisitos para inscribirse en Programación Inicial. Resultado: `resolved`, categoría `inscripciones`. La respuesta informó los requisitos documentados en la base de conocimiento.
+- **Prueba `prueba_019`:** consulta sobre el costo de inscripción en cuotas. Resultado: `needs_review`, categoría `inscripciones`, debido a que no se encontró información publicada que permitiera responder.
+- **Prueba `produccion_001`:** consulta sobre la fecha de inicio de Programación Inicial, enviada al endpoint de producción. Resultado: `resolved`, categoría `calendario`. La respuesta indicó el 9 de marzo de 2027.
+
+Estas pruebas permitieron verificar tanto la resolución de consultas respaldadas por la documentación como la derivación de consultas que requieren revisión humana.

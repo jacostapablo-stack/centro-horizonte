@@ -362,3 +362,48 @@ Se amplió el borrador descriptivo inicial para respaldar cada aspecto, función
 Las conclusiones técnicas documentadas hasta el momento se fundamentan en el análisis estático del código. Su comprobación experimental queda pendiente para las etapas de integración y pruebas.
 
 Noelia: completar el workflow. Pablo y Matías: avanzar en las pruebas del procesador. Equipo: integración y pruebas conforme al cronograma.
+
+---
+
+### 08/12/2026 – Tarea 3: implementación y verificación del workflow en n8n
+
+#### Fecha y participantes
+
+8 de diciembre de 2026. Noelia Rodríguez (desarrollo, configuración y pruebas del workflow).
+
+#### Propósito de la sesión
+
+Implementar y verificar un flujo de atención de consultas institucionales en n8n, utilizando la base de conocimiento del Centro Horizonte y un modelo Gemini.
+
+#### Cambios realizados y evidencia asociada
+
+- Se construyó el workflow `My workflow` con un Webhook en la ruta `consultas`, lectura de `knowledge_base.md`, extracción del contenido, procesamiento mediante `Basic LLM Chain` y `Google Gemini Chat Model`, validación mediante JavaScript y respuesta al Webhook.
+- Se configuró Gemini 3.5 Flash Lite y se verificó que el timeout del workflow estuviera establecido en un minuto.
+- Se publicó el workflow y se comprobó el endpoint de producción `http://localhost:5678/webhook/consultas`.
+- **Prueba `prueba_017`:** consulta sobre los requisitos para inscribirse en Programación Inicial. Resultado: `resolved`, categoría `inscripciones`. La respuesta informó los requisitos documentados: edad mínima de 16 años, correo electrónico y formulario electrónico; no se requiere experiencia laboral previa.
+- **Prueba `prueba_019`:** consulta sobre el costo de inscripción en cuotas. Resultado: `needs_review`, categoría `inscripciones`, debido a que no se encontró información publicada que permitiera responder.
+- **Prueba `produccion_001`:** consulta sobre la fecha de inicio de Programación Inicial, enviada al endpoint de producción. Resultado: `resolved`, categoría `calendario`. La respuesta indicó que el próximo grupo comienza el 9 de marzo de 2027.
+
+#### Decisiones y motivos
+
+Se estableció el uso exclusivo de `knowledge_base.md` como fuente de información. Las consultas solo se consideran resueltas cuando están respaldadas por información explícita. La falta de información publicada se deriva a revisión humana y no se interpreta como confirmación negativa. En consultas con varios puntos, si alguno requiere revisión, se deriva la consulta completa.
+
+#### Dificultades y cómo se investigaron
+
+Durante las pruebas se observaron ejecuciones abortadas (`AbortError`). Se revisó la configuración de tiempo de ejecución del workflow y se verificó que el timeout configurado en n8n es de un minuto.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT como apoyo para revisar el prompt, estructurar los criterios de clasificación y documentar el flujo. Las respuestas se verificaron mediante solicitudes HTTP de prueba y comparación con la información disponible en la base de conocimiento.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se generó el archivo `workflow.json` mediante la exportación del workflow de n8n para su revisión e incorporación al repositorio.
+
+#### Próximos pasos y responsables
+
+- Revisar el workflow y la documentación mediante Pull Request.
+- Integrar el workflow con el procesador Python y verificar el contrato de comunicación.
+- Completar pruebas de integración y documentar los resultados.
+
+Noelia: desarrollo y pruebas del workflow. Pablo: revisión del diseño y documentación. Equipo: integración y validación conjunta.
