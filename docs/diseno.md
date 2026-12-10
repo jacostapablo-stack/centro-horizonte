@@ -798,3 +798,16 @@ Se realizaron pruebas mediante solicitudes HTTP al Webhook:
 - **Prueba `produccion_001`:** consulta sobre la fecha de inicio de Programación Inicial, enviada al endpoint de producción. Resultado: `resolved`, categoría `calendario`. La respuesta indicó el 9 de marzo de 2027.
 
 Estas pruebas permitieron verificar tanto la resolución de consultas respaldadas por la documentación como la derivación de consultas que requieren revisión humana.
+
+### 7.6. Evidencias detalladas
+
+Para facilitar la revisión del funcionamiento del workflow, se documentaron las solicitudes y respuestas completas de las pruebas realizadas.
+
+El detalle de cada caso, junto con su interpretación, se encuentra en [`pruebas.md`](pruebas.md).
+
+También se incluye la captura del recorrido completo del workflow en n8n y los archivos JSON con las respuestas registradas:
+
+- [Prueba 017](evidencias/prueba_017.json)
+- [Prueba 019](evidencias/prueba_019.json)
+- [Prueba de producción 001](evidencias/produccion_001.json)
+- [Captura del workflow completo](evidencias/workflow_completo.png)
