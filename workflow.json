@@ -1,0 +1,201 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "consultas",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "577faf3a-8c28-47ef-97c3-e9ef3a1dfe28",
+      "name": "Webhook",
+      "webhookId": "d41c34d7-391c-4a35-a9c6-fdf3ed49441c"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/files/knowledge/knowledge_base.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a599de9b-0b98-42c5-a787-d600da803966",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sos el asistente virtual del Centro Horizonte.\n\nTu tarea es responder la consulta usando exclusivamente la base de conocimiento institucional proporcionada y respetando el contrato JSON indicado.\n\n**Reglas de decisión:**\n\n- `resolved`: usalo únicamente si toda la consulta puede responderse con hechos explícitos de la base de conocimiento y no requiere intervención humana.\n- `needs_review`: usalo si falta información, hay ambigüedad, alguna parte no puede resolverse, el tema está fuera de alcance o requiere gestión humana.\n- Si una consulta tiene varias partes y alguna requiere revisión, derivá la consulta completa.\n- La falta de información publicada sobre una actividad futura no significa que no vaya a existir.\n- Una negación explícita dentro del alcance institucional puede resolverse.\n- No inventes, supongas ni completes información que no esté presente en la base de conocimiento.\n\n**Reglas para redactar la respuesta:**\n\n- Respondé de forma breve, directa y concreta.\n- Contestá únicamente lo que pregunta la persona.\n- No reproduzcas la base de conocimiento completa.\n- No incluyas información irrelevante ni repitas datos.\n- Si la consulta puede resolverse, redactá una respuesta clara en lenguaje natural, de una a tres oraciones como máximo.\n- Si la información no está publicada, explicá brevemente esa limitación sin afirmar que la actividad no existirá.\n- Si el estado es `needs_review`, el campo `answer` debe ser `null` y el campo `reason` debe explicar brevemente por qué se requiere revisión.\n\n**Categorías permitidas:**\n\n`institucion`, `cursos`, `inscripciones`, `horarios`, `calendario`, `certificaciones`, `fuera_de_alcance`.\n\n**Fuentes permitidas:**\n\n`institucion`, `cursos`, `inscripciones`, `calendario`, `certificaciones`.\n\nIncluí solamente las fuentes que respaldan la respuesta o justifican la derivación. No repitas fuentes. No inventes identificadores de fuentes.\n\n**Formato obligatorio:**\n\nDevolvé exclusivamente un objeto JSON válido con estas seis propiedades:\n\n- `id`: el identificador recibido.\n- `category`: una categoría permitida.\n- `status`: `resolved` o `needs_review`.\n- `answer`: texto breve y no vacío si `resolved`; `null` si `needs_review`.\n- `reason`: `null` si `resolved`; explicación breve y no vacía si `needs_review`.\n- `sources`: lista de fuentes permitidas, sin duplicados. Puede estar vacía si no corresponde.\n\nNo incluyas Markdown ni explicaciones fuera del JSON. No agregues propiedades adicionales. No uses bloques de código. Asegurate de que el JSON sea válido y de que las cadenas estén correctamente escapadas.\n\n**Base de conocimiento:**\n{{ $node[\"Extract from File\"].json.data }}\n\n**Identificador:**\n{{ $node[\"Webhook\"].json.body.id }}\n\n**Consulta:**\n{{ $node[\"Webhook\"].json.body.question }}\n",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        832,
+        0
+      ],
+      "id": "41f6a876-1efe-4523-aa22-a6b42818d684",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        256
+      ],
+      "id": "fcbb1fb1-741a-4955-89e5-5a54f7eca5b1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "1lKMIayjk4OOiV3p",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        144
+      ],
+      "id": "b407d7fb-a876-4a89-86ab-97dcfe77b345",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cabbd850-7ca2-431b-9ed4-016e8d9d5f19",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst categorias = [\n  'institucion',\n  'cursos',\n  'inscripciones',\n  'horarios',\n  'calendario',\n  'certificaciones',\n  'fuera_de_alcance'\n];\n\nconst fuentesValidas = [\n  'institucion',\n  'cursos',\n  'inscripciones',\n  'calendario',\n  'certificaciones'\n];\n\nreturn items.map(item => {\n  const texto = item.json.text.replace(/```json\\s*/gi, '').replace(/```/g, '').trim();\nconst respuesta = JSON.parse(texto);\n\n  if (!categorias.includes(respuesta.category)) {\n    throw new Error('Categoría inválida');\n  }\n\n  if (!['resolved', 'needs_review'].includes(respuesta.status)) {\n    throw new Error('Estado inválido');\n  }\n\n  const sources = [...new Set(respuesta.sources || [])];\n\n  if (!sources.every(source => fuentesValidas.includes(source))) {\n    throw new Error('Fuente inválida');\n  }\n\n  if (respuesta.status === 'resolved') {\n    if (!respuesta.answer || respuesta.reason !== null || sources.length === 0) {\n      throw new Error('Respuesta resolved incompleta');\n    }\n  }\n\n  if (respuesta.status === 'needs_review') {\n    if (respuesta.answer !== null || !respuesta.reason) {\n      throw new Error('Respuesta needs_review incompleta');\n    }\n  }\n\n  return {\n    json: {\n      id: respuesta.id,\n      category: respuesta.category,\n      status: respuesta.status,\n      answer: respuesta.answer,\n      reason: respuesta.reason,\n      sources\n    }\n  };\n});\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        288
+      ],
+      "id": "95a6b4d3-29a2-4dbb-8a5d-0b54e038f58c",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "62ac7b71-6378-42cd-b109-989fa20af8f9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9738d953adedb71088aa5b16550be7ff02a03911954c3fd2deead94b68cab122"
+  },
+  "nodeGroups": [],
+  "id": "hwjLdcIUHVWVujjo",
+  "tags": []
+}
