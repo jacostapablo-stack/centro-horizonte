@@ -6,7 +6,7 @@
 - Matías Cardozo.
 - Noelia Rodríguez.
 
-**Fecha de entrega:** martes 15 de diciembre de 2026.
+**Fecha de entrega prevista por el equipo:** sábado 12 de diciembre de 2026 (fecha oficial: martes 15 de diciembre de 2026).
 
 Se coordinaron los horarios de trabajo y se establecieron las metas de la primera semana. Se definió una distribución inicial de responsabilidades que contempla la disponibilidad de los integrantes y la posibilidad de aprovechar los conocimientos de cada uno durante las diferentes etapas del proyecto.
 
@@ -16,7 +16,7 @@ Se coordinaron los horarios de trabajo y se establecieron las metas de la primer
 |---|---|
 | Pablo Acosta | Creación del repositorio y comienzo de la tarea 1: preparación y verificación del entorno. |
 | Matías Cardozo | Tarea 2: desarrollo del procesador Python (`processor.py`). |
-| Noelia Rodríguez | Incorporación prevista al desarrollo del workflow de n8n (tarea 3, pendiente de confirmar según su consigna específica). |
+| Noelia Rodríguez | Incorporación prevista al desarrollo del workflow de n8n (tarea 3). |
 | Todo el equipo | Elaboración y revisión del documento de diseño y mantenimiento de la bitácora. |
 
 La distribución podrá actualizarse durante el desarrollo. Se procurará que todos los integrantes comprendan el funcionamiento de los componentes y las decisiones adoptadas.
@@ -78,15 +78,6 @@ Completar para el martes 8 de diciembre de 2026:
 - Tarea 1: preparar y verificar el entorno.
 - Tarea 2: desarrollar el procesador Python.
 
-- Confirmar la lectura de las doce consultas originales de `inbox/`.
-- Consolidar `docs/diseno.md`.
-- Crear el repositorio.
-- Preparar y verificar el entorno.
-- Desarrollar el procesador Python.
-
-**Estado del registro:** diseño conceptual y organización inicial. Las tareas de implementación y las pruebas todavía no se registran como realizadas.
-
-Los responsables son los definidos en la distribución inicial de responsabilidades.
 
 ---
 
@@ -116,7 +107,6 @@ brew install python@3.11
 python3.11 --version
 ```
 
-La primera tentativa de instalación no se completó. Se revisó la solicitud de confirmación de Homebrew, comprobando que correspondía a Python y sus dependencias, y se autorizó la instalación.
 
 **Resultado:** Python 3.11.18 instalado y verificado. No se instalaron bibliotecas externas de Python.
 
@@ -365,6 +355,44 @@ Noelia: completar el workflow. Pablo y Matías: avanzar en las pruebas del proce
 
 ---
 
+### 08/12/2026 – Encuentro presencial: pruebas del procesador y coordinación
+
+#### Fecha y participantes
+
+8 de diciembre de 2026. Matías Cardozo, Noelia Rodríguez y Pablo Acosta. Encuentro presencial en clase.
+
+#### Propósito de la sesión
+
+Probar el procesador Python, avanzar en el workflow y ajustar el calendario de trabajo.
+
+#### Cambios realizados y evidencia asociada
+
+- Se ejecutó `processor.py` y se constató que procesa las doce consultas originales de `inbox/`, devolviendo el estado `error` debido a que todavía no estaba conectado al workflow.
+- Se generó `data.json` con los resultados de las doce consultas en estado `error`.
+- Se avanzó en las correcciones del workflow de n8n.
+
+#### Decisiones y motivos
+
+Se ajustó el calendario de trabajo. Se estimó que sería posible adelantar la entrega al sábado 12 de diciembre y dedicar el domingo 13 y el lunes 14 al repaso de conceptos y a la preparación de la defensa oral.
+
+#### Dificultades y cómo se investigaron
+
+La prueba del procesador permitió identificar el fallo de comunicación con el workflow, todavía pendiente de integración.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+No se dispone de un registro específico para esta sesión.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se avanzó en las correcciones del workflow, sin un detalle específico de los cambios en este registro.
+
+#### Próximos pasos y responsables
+
+Equipo: completar el workflow, realizar la integración y verificar el funcionamiento del sistema.
+
+---
+
 ### 08/12/2026 – Tarea 3: implementación y verificación del workflow en n8n
 
 #### Fecha y participantes
@@ -407,3 +435,85 @@ Se generó el archivo `workflow.json` mediante la exportación del workflow de n
 - Completar pruebas de integración y documentar los resultados.
 
 Noelia: desarrollo y pruebas del workflow. Pablo: revisión del diseño y documentación. Equipo: integración y validación conjunta.
+
+---
+
+### 09/12/2026 – Tarea 3: pruebas del workflow desarrollado por Noelia
+
+#### Fecha y participantes
+
+9 de diciembre de 2026. Pablo Acosta.
+
+#### Propósito de la sesión
+
+Verificar el funcionamiento del workflow desarrollado por Noelia antes de integrarlo con el procesador Python.
+
+#### Cambios realizados y evidencia asociada
+
+- Se realizaron solicitudes HTTP mediante `curl` al endpoint de prueba `http://localhost:5678/webhook-test/consultas`.
+- Se utilizó la consulta `prueba_001`: «¿Cómo puedo contactar al área administrativa?».
+- **Prueba 1:** respuesta HTTP 200 con los datos recibidos por el Webhook, sin la respuesta institucional esperada.
+- **Prueba 2:** respuesta HTTP 200 con un JSON parcial, utilizando la misma consulta.
+- **Prueba 3:** se obtuvo una respuesta JSON válida, comprobada mediante `python3.11 -m json.tool`, con categoría `institucion`, estado `resolved`, `reason: null` y `sources: ["institucion"]`. La respuesta indicó que la atención administrativa se realiza exclusivamente por correo electrónico a `consultas@centrohorizonte.example`.
+
+#### Decisiones y motivos
+
+Se realizaron pruebas aisladas del workflow antes de conectarlo al procesador, para distinguir los problemas del flujo de los posibles fallos de integración.
+
+#### Dificultades y cómo se investigaron
+
+Se obtuvo inicialmente un error HTTP 404 porque el Webhook de prueba no estaba registrado. Las dos primeras pruebas no devolvieron la respuesta esperada porque se estaba ejecutando únicamente el nodo Webhook, no el workflow completo. Se corrigió la forma de ejecución y en la tercera prueba se obtuvo un JSON válido.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT para interpretar las respuestas HTTP, analizar el comportamiento del workflow y formular hipótesis sobre la respuesta de Gemini. La verificación se realizó mediante las solicitudes HTTP y la comprobación del JSON obtenido.
+
+#### Material generado que se corrigió o descartó y motivo
+
+La respuesta parcial de la segunda prueba no se consideró suficiente para verificar el contrato de comunicación.
+
+#### Próximos pasos y responsables
+
+Pablo: conectar `processor.py` al endpoint de producción y realizar las pruebas de integración.
+
+---
+
+### 10/12/2026 – Tarea 4: integración y pruebas de persistencia
+
+#### Fecha y participantes
+
+10 de diciembre de 2026. Pablo Acosta.
+
+#### Propósito de la sesión
+
+Integrar el procesador Python con el workflow de n8n y verificar el procesamiento de las consultas y la persistencia de los resultados.
+
+#### Cambios realizados y evidencia asociada
+
+- Se integró `processor.py` con el workflow de n8n utilizando la URL de producción `http://localhost:5678/webhook/consultas`.
+- Se comprobó que el procesador reprocesaba las consultas en estado `error` utilizando el archivo `data.json` generado en las pruebas del martes 8.
+- Se verificó que las respuestas respetaban el contrato JSON y que, al ejecutar nuevamente el procesador, se omitían las consultas ya finalizadas.
+- Se agregó una nueva consulta a `inbox/` y se comprobó que se procesaba e incorporaba a `data.json` sin enviar nuevamente las demás consultas.
+- Se documentaron las pruebas de integración y persistencia en `docs/pruebas.md`.
+- Se fusionaron los cambios de Noelia: incorporación del workflow al repositorio, documentación de respaldo en `docs/diseno.md` y entrada en la bitácora.
+- Matías entregó las pruebas correspondientes a la etapa de probar mejoras.
+
+#### Decisiones y motivos
+
+Se verificó que la persistencia permite recuperar los estados de las consultas y evitar solicitudes innecesarias a n8n y Gemini.
+
+#### Dificultades y cómo se investigaron
+
+Se identificó la `consulta_011` como un caso que requiere revisión semántica en la etapa de probar mejoras.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT como apoyo para interpretar los resultados, estudiar el cliente HTTP y elaborar la documentación de las pruebas. Las comprobaciones se realizaron mediante las ejecuciones del procesador, los resultados persistidos y el registro de ejecuciones de n8n.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se identificó la respuesta de `consulta_011` como un resultado pendiente de revisión. No se registra su corrección en esta sesión.
+
+#### Próximos pasos y responsables
+
+Equipo: avanzar a la etapa de probar mejoras.
