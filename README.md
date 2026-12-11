@@ -96,3 +96,71 @@ El procesador conserva los resultados en un archivo JSON.
 
 Las consultas finalizadas no se envían nuevamente a n8n. Las consultas con errores pueden reintentarse en otra ejecución.
 
+
+
+## Conexión y ejecución del sistema completo
+
+Una vez preparado el entorno según la [guía de inicio](guia_de_inicio.md), e implementados el procesador Python y el workflow de n8n con su credencial de Gemini configurada, seguir estos pasos desde la carpeta principal del proyecto.
+
+### 1. Iniciar n8n
+
+Con Docker en funcionamiento, ejecutar:
+
+```bash
+docker compose up -d --wait
+docker compose ps
+```
+
+Acceder a n8n desde el navegador: http://localhost:5678.
+
+**Observación para macOS:** durante las pruebas, Safari presentó un aviso relacionado con las cookies seguras al acceder a n8n mediante HTTP local. Se utilizó Google Chrome para continuar, sin modificar la configuración del contenedor. Si Chrome está instalado, puede abrirse desde la terminal con:
+
+```bash
+open -a "Google Chrome" http://localhost:5678
+```
+
+### 2. Publicar el workflow y conectar Python
+
+Abrir el workflow en n8n, publicarlo mediante **Publish** y seleccionar **Production URL** en el nodo Webhook. En la instancia local utilizada, la dirección de producción es:
+
+```text
+http://localhost:5678/webhook/consultas
+```
+
+Asignar esta dirección al campo `webhook_url` de `config.json`, conservando los demás parámetros de configuración del procesador. No utilizar la URL de pruebas (`/webhook-test/consultas`). El workflow publicado recibe las solicitudes sin necesidad de pulsar **Execute workflow**.
+
+Para reproducir las pruebas, habilitar el guardado de ejecuciones exitosas y fallidas de producción en la configuración del workflow. Así podrán consultarse en la pestaña **Executions**.
+
+### 3. Ejecutar el sistema integrado
+
+Activar el entorno virtual previamente creado y ejecutar el procesador:
+
+```bash
+source .venv/bin/activate
+python processor.py
+```
+
+Python lee los archivos de `inbox/`, envía las consultas pendientes a n8n, recibe las respuestas del workflow que utiliza Gemini y guarda los resultados en `data/state.json`.
+
+### 4. Comprobar los resultados
+
+Consultar el archivo de estado:
+
+```bash
+cat data/state.json
+```
+
+Verificar las solicitudes recibidas en **Executions** de n8n. Ejecutar nuevamente `python processor.py` con el mismo inbox para comprobar que las consultas finalizadas se omiten y las que tienen estado `error`, si existen, se reintentan.
+
+Para comprobar el procesamiento incremental, agregar un archivo `.txt` con un identificador nuevo en `inbox/` y volver a ejecutar el procesador. El procedimiento, los resultados y las observaciones de las pruebas de integración se encuentran en [docs/pruebas.md](docs/pruebas.md).
+
+### 5. Detener el sistema
+
+Al finalizar, ejecutar:
+
+```bash
+deactivate
+docker compose stop
+```
+
+La detención del contenedor conserva el volumen persistente de n8n y no elimina el archivo de estado del procesador.
