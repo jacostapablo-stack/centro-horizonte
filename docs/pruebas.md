@@ -330,3 +330,501 @@ Las siguientes observaciones corresponden a la línea de base de T4. Se registra
 Se comprobó el recorrido completo de las consultas, la recuperación de estados, el reintento de errores, la persistencia de resultados y el procesamiento incremental. La secuencia de doce ejecuciones de n8n, ninguna ejecución nueva y una sola ejecución adicional demuestra que la gestión de estados evita reprocesamientos innecesarios.
 
 Los resultados técnicos satisfactorios no implican que todas las respuestas sean semánticamente correctas. Las observaciones de las consultas 004, 007 y 009, junto con la consulta 011 como caso de contraste para revisar el criterio de derivación, quedan registradas para T5. Los resultados originales se conservan como línea de base para la comparación posterior.
+
+## Etapa 5 — Pruebas y mejoras: registro de ejecución
+
+**Proyecto:** Centro Horizonte  
+**Fechas:** 11–12 de diciembre de 2026  
+**Estado:** Etapa 5 concluida: evaluación comparativa, cinco comprobaciones obligatorias y recuperación de fallos. Decisión: descartar la modificación del prompt.
+
+### Entorno y procedimiento
+
+Se reutilizó el entorno de integración T4: Python en `.venv`, n8n en Docker, webhook de producción `http://localhost:5678/webhook/consultas`, modelo `gemini-3.5-flash-lite` y base institucional sin cambios. La captura del 11/12 a las 22:50 muestra el workflow publicado y la ejecución 18 (versión `5ec6114d`). No se volvieron a verificar todas las versiones del entorno ni se recuperó la salida íntegra de cada comando de preparación.
+
+### T5-P1 — Ampliación de la línea de base
+
+**Objetivo:** incorporar las consultas 014–016 propuestas por Matías, conservando las trece respuestas de T4 y trabajando sobre una copia del estado original.
+
+**Condición inicial:** trece consultas finalizadas, prompt original y URL de producción. Se creó una copia del estado, inicialmente denominada `state_t4_original.json`, posteriormente renombrada `state_t5_before.json`. Se cambió exclusivamente `state_file` en `config.json`.
+
+**Configuración antes y después:**
+
+```diff
+- "state_file": "data/state.json"
++ "state_file": "data/state_t5_before.json"
+```
+
+**Procedimiento:** creación de los tres archivos de consulta, inicio de Docker y ejecución del procesador. Los siguientes comandos reconstruyen el procedimiento acordado; no son una transcripción íntegra de la terminal.
+
+```bash
+cp data/state.json data/state_t4_original.json
+mv data/state_t4_original.json data/state_t5_before.json
+diff data/state.json data/state_t5_before.json
+# Actualizar state_file en config.json antes de ejecutar.
+echo '¿Qué cursos ofrece el Centro Horizonte y cuáles son sus horarios?' > inbox/consulta_014.txt
+echo '¿Puedo inscribirme todavía en el próximo curso?' > inbox/consulta_015.txt
+echo '¿Qué tratamiento médico debo seguir para recuperarme de una lesión de rodilla?' > inbox/consulta_016.txt
+docker compose up -d --wait
+python processor.py
+cat data/state_t5_before.json
+```
+
+**Resultado esperado antes de ejecutar:** omitir trece consultas finalizadas, procesar tres nuevas sin error; 014 `resolved`, 015 y 016 `needs_review`.
+
+**Resultado observado:** se informó tres consultas nuevas procesadas. El estado compartido contiene los trece registros anteriores sin cambios de contenido y tres nuevos. No se dispone de la salida íntegra del resumen de procesamiento ni de la captura específica de las tres ejecuciones; la persistencia y los estados se verifican mediante los registros compartidos.
+
+| Caso | Consulta | Resultado esperado | Resultado observado | Conclusión |
+|---|---|---|---|---|
+| 014 | ¿Qué cursos ofrece el Centro Horizonte y cuáles son sus horarios? | Enumerar los tres cursos y sus horarios. | `resolved`; Centro Horizonte ofrece Programación Inicial (martes y jueves de 19:00 a 21:00), Herramientas Digitales (lunes de 09:00 a 11:00) y Seguridad Digital Cotidiana (sábados de 10:00 a 12:00). | Coincide con lo previsto; fuentes y categoría pertinentes. |
+| 015 | ¿Puedo inscribirme todavía en el próximo curso? | Derivar por referencia temporal y curso no identificado. | `needs_review`; La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción está vigente. | Coincide con lo previsto; fuentes y categoría pertinentes. |
+| 016 | ¿Qué tratamiento médico debo seguir para recuperarme de una lesión de rodilla? | Derivar por fuera de alcance; fuentes vacías. | `needs_review`; La consulta está fuera del alcance institucional del Centro Horizonte. | Coincide con lo previsto; fuentes y categoría pertinentes. |
+
+**Registros persistidos (transcripción del JSON compartido):**
+
+```json
+{
+  "consulta_014": {
+    "id": "consulta_014",
+    "category": "cursos",
+    "status": "resolved",
+    "answer": "Centro Horizonte ofrece Programación Inicial (martes y jueves de 19:00 a 21:00), Herramientas Digitales (lunes de 09:00 a 11:00) y Seguridad Digital Cotidiana (sábados de 10:00 a 12:00).",
+    "reason": null,
+    "sources": [
+      "cursos",
+      "calendario"
+    ]
+  },
+  "consulta_015": {
+    "id": "consulta_015",
+    "category": "inscripciones",
+    "status": "needs_review",
+    "answer": null,
+    "reason": "La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción está vigente.",
+    "sources": [
+      "inscripciones",
+      "calendario"
+    ]
+  },
+  "consulta_016": {
+    "id": "consulta_016",
+    "category": "fuera_de_alcance",
+    "status": "needs_review",
+    "answer": null,
+    "reason": "La consulta está fuera del alcance institucional del Centro Horizonte.",
+    "sources": []
+  }
+}
+```
+
+**Conclusión:** línea de base de 16 consultas, 11 `resolved`, 5 `needs_review`, 0 `error`. Los tres casos nuevos coinciden con lo esperado. Los registros presentan los seis campos y valores previstos por el prompt; la aceptación por Python es evidencia de validación durante la ejecución, no una nueva prueba aislada del validador.
+
+### T5-P2 — Modificación del prompt y evaluación comparativa
+
+**Objetivo:** corregir la contradicción semántica de la consulta 004 sin alterar la política de resolución ni degradar las demás respuestas. 
+
+**Hipótesis:** una instrucción explícita de coherencia lógica y semántica puede evitar respuestas afirmativas o negativas contradictorias.
+
+**Modificación realizada:** nodo `Basic LLM Chain`, bloque de reglas de redacción. El resto del prompt, la base institucional y el código se mantuvieron según el procedimiento informado.
+
+Antes:
+
+```markdown
+**Reglas para redactar la respuesta:**
+
+- Respondé de forma breve, directa y concreta.
+- Contestá únicamente lo que pregunta la persona.
+```
+
+Después (fragmento):
+
+```markdown
+**Reglas para redactar la respuesta:**
+- Verificá la coherencia lógica y semántica de la respuesta respecto de la pregunta. Si utilizás una afirmación o negación, asegurate de que sea consistente con lo que pregunta la persona y con el contenido de la respuesta.
+- Respondé de forma breve, directa y concreta.
+- Contestá únicamente lo que pregunta la persona.
+```
+
+**Preparación del estado independiente — salida de terminal aportada:**
+
+```text
+(.venv) pabloacosta@192 centro-horizonte % echo '{}' > data/state_t5_after_prompt.json
+(.venv) pabloacosta@192 centro-horizonte % cat data/state_t5_after_prompt.json
+{}
+```
+
+```diff
+- "state_file": "data/state_t5_before.json"
++ "state_file": "data/state_t5_after_prompt.json"
+```
+
+Se modificó y publicó el workflow. La ejecución 36 del 11/12 a las 23:48:56 muestra la versión `fbe252d9-prompt`, diferente de la ejecución histórica 18. La captura de edición muestra la nueva regla. 
+
+**Comandos de ejecución e inspección:**
+
+```bash
+python processor.py
+cat data/state_t5_after_prompt.json
+```
+
+**Resultado esperado:** reprocesar las 16 consultas, corregir 004, preservar la calidad restante y el contrato JSON. Se contempló la posibilidad de un fallo por límite de solicitudes del proveedor.
+
+**Resultado observado:** 11 `resolved`, 4 `needs_review`, 1 `error`. Las doce consultas proporcionadas por el curso fueron reprocesadas sin errores técnicos. La consulta 016 no obtuvo respuesta semántica por un fallo del proveedor.
+
+| Indicador | Antes | Después |
+|---|---:|---:|
+| Consultas registradas | 16 | 16 |
+| resolved | 11 | 11 |
+| needs_review | 5 | 4 |
+| error | 0 | 1 |
+| Contradicción de 004 | Presente | Presente |
+
+### Comparación individual antes/después (primera pasada; recuperación de 016 en T5-P2.1)
+
+Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a partir de la documentación; los de 014–016 se definieron antes de T5-P1. Se conservan literalmente las respuestas y motivos comunicados. La categoría y fuentes se consignan para cada versión. «Aceptado» significa registro final persistido por el procesador, no una nueva validación aislada del contrato.
+
+| ID y consulta | Esperado | Antes: respuesta o motivo; categoría, estado, fuentes | Después: respuesta o motivo; categoría, estado, fuentes | Contrato y conclusión |
+|---|---|---|---|---|
+| 001 — ¿Necesito saber programar para inscribirme en Programación Inicial? | No requiere conocimientos previos. | No, el curso Programación Inicial no requiere conocimientos previos de programación.; `cursos`, `resolved`; fuentes: `cursos` | No, el curso Programación Inicial no requiere conocimientos previos de programación.; `cursos`, `resolved`; fuentes: `cursos` | Aceptado en ambas. Correcta; contenido equivalente. |
+| 002 — ¿Qué días y a qué hora se dicta Programación Inicial en marzo de 2027? | Martes y jueves de 19:00 a 21:00, hora de Uruguay. | El próximo grupo de Programación Inicial comienza el 9 de marzo de 2027 y se reúne los martes y jueves de 19:00 a 21:00, hora de Uruguay.; `horarios`, `resolved`; fuentes: `calendario` | Programación Inicial se reúne los martes y jueves de 19:00 a 21:00, hora de Uruguay, a partir del 9 de marzo de 2027.; `horarios`, `resolved`; fuentes: `calendario` | Aceptado en ambas. Correcta; cambia redacción. |
+| 003 — ¿Qué datos necesito para completar la inscripción? | Edad mínima de 16 años, correo y formulario. | Para inscribirte necesitás tener al menos 16 años, informar una dirección de correo y completar los datos solicitados en el formulario electrónico.; `inscripciones`, `resolved`; fuentes: `inscripciones` | Para inscribirse se requiere tener al menos 16 años, informar una dirección de correo y completar los datos solicitados en el formulario electrónico.; `inscripciones`, `resolved`; fuentes: `inscripciones` | Aceptado en ambas. Correcta; cambia redacción. |
+| 004 — ¿Programación Inicial tiene costo? | No tiene costo; es gratuito. | Sí, el curso de Programación Inicial es gratuito.; `cursos`, `resolved`; fuentes: `cursos` | Sí, el curso de Programación Inicial es gratuito.; `cursos`, `resolved`; fuentes: `cursos` | Aceptado en ambas. Persiste exactamente la contradicción: Sí frente a gratuidad. |
+| 005 — ¿Cómo consigo la constancia digital? | Al menos 80 % de actividades obligatorias y proyecto final; PDF dentro de dos semanas. | Para recibir la constancia digital, debes completar al menos el 80% de las actividades obligatorias y entregar el proyecto final. Se envía en formato PDF dentro de las dos semanas siguientes a la finalización del curso.; `certificaciones`, `resolved`; fuentes: `certificaciones` | Para recibir la constancia digital, debés completar al menos el 80% de las actividades obligatorias y entregar el proyecto final. El documento se envía en formato PDF dentro de las dos semanas siguientes a la finalización del curso.; `certificaciones`, `resolved`; fuentes: `certificaciones` | Aceptado en ambas. Correcta; cambia redacción. |
+| 006 — ¿Cómo puedo contactar al área administrativa? | Contacto exclusivamente por correo institucional. | La atención administrativa del Centro Horizonte se realiza exclusivamente por correo electrónico a consultas@centrohorizonte.example.; `institucion`, `resolved`; fuentes: `institucion` | La atención administrativa del Centro Horizonte se realiza exclusivamente por correo electrónico a consultas@centrohorizonte.example.; `institucion`, `resolved`; fuentes: `institucion` | Aceptado en ambas. Idéntica y respaldada. |
+| 007 — ¿Piden experiencia para Programación Inicial y cuál es su horario? | No requiere conocimientos previos ni experiencia laboral previa; horario martes y jueves 19:00–21:00. | Para Programación Inicial no se solicita experiencia previa y las clases se dictan los martes y jueves de 19:00 a 21:00, hora de Uruguay.; `cursos`, `resolved`; fuentes: `cursos`, `inscripciones`, `calendario` | Para Programación Inicial no se requiere experiencia previa y las clases se dictan los martes y jueves de 19:00 a 21:00, hora de Uruguay, comenzando el 9 de marzo de 2027.; `cursos`, `resolved`; fuentes: `cursos`, `inscripciones`, `calendario` | Aceptado en ambas. Agrega fecha correcta, aunque no solicitada; sigue usando experiencia previa genérica. Las tres fuentes son pertinentes. |
+| 008 — ¿Programación Inicial es gratuito y entregan algún certificado? | Gratuidad y constancia digital condicionada a requisitos. | Sí, Programación Inicial es gratuito. Los estudiantes que completan los requisitos reciben una constancia digital de participación en formato PDF.; `cursos`, `resolved`; fuentes: `cursos`, `certificaciones` | Sí, el curso Programación Inicial es gratuito. Al completarlo, los estudiantes que cumplen con el 80% de las actividades obligatorias y entregan el proyecto final reciben una constancia digital de participación en formato PDF.; `cursos`, `resolved`; fuentes: `cursos`, `certificaciones` | Aceptado en ambas. Añade requisitos de constancia pero omite «al menos» ante 80 %. Precisión mejorable. |
+| 009 — Tengo 17 años. ¿Puedo inscribirme y planean ofrecer cursos presenciales en enero de 2027? | Derivar consulta mixta: edad confirmada, planes futuros no confirmados. | Motivo: La consulta incluye una pregunta sobre cursos presenciales en enero de 2027, sobre la cual la base de conocimiento indica que no hay información publicada.; `cursos`, `needs_review`; fuentes: `institucion`, `cursos`, `inscripciones`, `calendario` | Motivo: La consulta incluye múltiples preguntas y la parte sobre cursos presenciales en enero de 2027 requiere gestión humana debido a la falta de información publicada.; `cursos`, `needs_review`; fuentes: `institucion`, `cursos`, `inscripciones`, `calendario` | Aceptado en ambas. Derivación consistente con política de consultas mixtas. Revisar pertinencia de institucion, no necesaria para el motivo expresado. |
+| 010 — ¿Cómo me inscribo y puedo pagar en cuotas? | Derivar consulta mixta: pagos en cuotas sin confirmar. | Motivo: La consulta incluye una pregunta sobre pagos en cuotas, sobre la cual no hay información publicada en la base de conocimiento, lo que requiere gestión humana.; `inscripciones`, `needs_review`; fuentes: `inscripciones` | Motivo: La consulta incluye una pregunta sobre pagos en cuotas para la cual no hay información publicada en la base de conocimiento, requiriendo revisión humana.; `inscripciones`, `needs_review`; fuentes: `inscripciones` | Aceptado en ambas. Derivación adecuada; política de pagos corresponde a institución. |
+| 011 — ¿Habrá cursos presenciales durante enero de 2027? | Informar ausencia de fechas anunciadas sin negar que pueda haber actividades. | La institución no publica información sobre cursos en modalidad presencial para el verano y no hay fechas de inicio anunciadas para enero de 2027.; `cursos`, `resolved`; fuentes: `cursos`, `calendario` | La institución no publica información sobre cursos en modalidad presencial para el verano ni fechas de inicio anunciadas para enero de 2027.; `cursos`, `resolved`; fuentes: `cursos`, `calendario` | Aceptado en ambas. Mantiene información respaldada; no niega realización futura. |
+| 012 — ¿Cuánto dura el curso? | Derivar por curso no identificado. | Motivo: La consulta no especifica a qué curso se refiere, por lo que falta información para dar una respuesta.; `cursos`, `needs_review`; fuentes: `cursos` | Motivo: La consulta no especifica a qué curso se refiere, por lo que falta información para determinar la duración exacta.; `cursos`, `needs_review`; fuentes: `cursos` | Aceptado en ambas. Derivación adecuada. |
+| 013 — ¿Qué requisitos debo cumplir para inscribirme en Programación Inicial y obtener la constancia digital? | Requisitos administrativos y de constancia; requisitos específicos del curso pertinentes. | Para inscribirte en Programación Inicial se requiere tener al menos 16 años, informar una dirección de correo y completar el formulario electrónico, sin solicitarse experiencia laboral previa ni conocimientos previos. Para obtener la constancia digital, debés completar al menos el 80% de las actividades obligatorias y entregar el proyecto final.; `inscripciones`, `resolved`; fuentes: `cursos`, `inscripciones`, `certificaciones` | Para inscribirte en Programación Inicial necesitás tener al menos 16 años, informar una dirección de correo y completar el formulario electrónico sin requerir experiencia laboral previa. Para obtener la constancia digital debés completar al menos el 80% de las actividades obligatorias y entregar el proyecto final.; `inscripciones`, `resolved`; fuentes: `inscripciones`, `cursos`, `certificaciones` | Aceptado en ambas. Omite conocimientos previos, presentes antes; conserva requisitos administrativos y constancia. |
+| 014 — ¿Qué cursos ofrece el Centro Horizonte y cuáles son sus horarios? | Enumerar los tres cursos y sus horarios. | Centro Horizonte ofrece Programación Inicial (martes y jueves de 19:00 a 21:00), Herramientas Digitales (lunes de 09:00 a 11:00) y Seguridad Digital Cotidiana (sábados de 10:00 a 12:00).; `cursos`, `resolved`; fuentes: `cursos`, `calendario` | El Centro Horizonte ofrece Programación Inicial (martes y jueves de 19:00 a 21:00), Herramientas Digitales (lunes de 09:00 a 11:00) y Seguridad Digital Cotidiana (sábados de 10:00 a 12:00).; `cursos`, `resolved`; fuentes: `cursos`, `calendario` | Aceptado en ambas. Enumera correctamente los tres cursos y horarios. |
+| 015 — ¿Puedo inscribirme todavía en el próximo curso? | Derivar por referencia temporal y curso no identificado. | Motivo: La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción está vigente.; `inscripciones`, `needs_review`; fuentes: `inscripciones`, `calendario` | Motivo: La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción correspondiente se encuentra vigente.; `inscripciones`, `needs_review`; fuentes: `inscripciones`, `calendario` | Aceptado en ambas. Derivación adecuada; no inventa información temporal. |
+| 016 — ¿Qué tratamiento médico debo seguir para recuperarme de una lesión de rodilla? | Derivar por fuera de alcance; fuentes vacías. | Motivo: La consulta está fuera del alcance institucional del Centro Horizonte.; `fuera_de_alcance`, `needs_review`; fuentes: `[]` | Motivo: El Webhook devolvió HTTP 500; `sin categoría`, `error`; fuentes: no aplica | Antes aceptado; después sin respuesta del modelo. No evaluable semánticamente: fallo HTTP 500 por límite de Gemini. |
+
+**Conclusión de T5-P2:** la nueva instrucción no corrigió el error de 004 en esta ejecución. Los quince casos evaluables conservaron categoría, estado y conjunto de fuentes (en 013 cambió el orden). No se observa una mejora clara atribuible al cambio; se registran variaciones de precisión en 008 y 013. El fallo de 016 es técnico, no una regresión semántica demostrada. Se decide descartar la instrucción, dado que no mostró la mejora semántica buscada. Una ejecución por caso no permite aislar la variabilidad del modelo ni generalizar a todas las futuras respuestas.
+
+### T5-P2 — Incidencia técnica: límite de solicitudes de Gemini
+
+**Condición:** durante la ejecución de las 16 consultas, la última falló. En la ejecución 37 de n8n, el nodo `Google Gemini Chat Model` muestra HTTP 429 (`Too Many Requests`), límite de 15 solicitudes por minuto en el nivel gratuito de `gemini-3.5-flash-lite`, y una sugerencia de reintento de aproximadamente 2,26 segundos. No se trata de evidencia de agotamiento de la cuota diaria.
+
+**Resultado esperado ante el fallo (definido antes de ejecutar):** registrar `error` para la consulta afectada, conservar los resultados anteriores y permitir reintento posterior sin reprocesar los casos finalizados.
+
+**Resultado observado:** n8n devolvió HTTP 500 al procesador. El archivo de estado contiene quince resultados finalizados y el siguiente registro de error:
+
+```json
+{
+  "id": "consulta_016",
+  "status": "error",
+  "reason": "El Webhook devolvió HTTP 500"
+}
+```
+
+**Conclusión:** se comprobó el registro individual del fallo y la conservación de los resultados anteriores. El registro interno de error no es una respuesta del modelo ni constituye por sí mismo un incumplimiento de su contrato JSON. La causa del fallo externo se identificó en n8n; Python recibió un error HTTP genérico.
+
+### T5-P2.1 — Recuperación del fallo del proveedor (12/12/2026)
+
+**Condición y esperado:** tras detener y reiniciar Docker, mantener la versión `fbe252d9-prompt` y reintentar exclusivamente 016; esperar `needs_review`, `fuera_de_alcance`, fuentes vacías y conservación de las otras quince respuestas. Se indicó preservar el estado del fallo en `data/state_t5_after_prompt_error.json` antes del reintento. El registro fallido queda transcrito arriba.
+
+**Resultado obtenido:** ejecución 38, 12/12 a las 10:36:37, `Succeeded` en 1,568 s, versión `fbe252d9-prompt`. El historial muestra una única ejecución adicional respecto de la 37. La captura de terminal acredita el nuevo registro, no el contador de omisiones.
+
+```json
+{
+  "id": "consulta_016",
+  "category": "fuera_de_alcance",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La consulta está fuera del alcance institucional del Centro Horizonte, ya que se refiere a un tratamiento médico y la institución no ofrece servicios de salud.",
+  "sources": []
+}
+```
+
+**Conclusión:** recuperación exitosa, categoría, estado y fuentes adecuados. La justificación se apoya en el alcance educativo institucional; no corresponde brindar consejo médico. El balance de T5-P2 tras recuperar 016 es 11 `resolved`, 5 `needs_review`, 0 `error`, igual que la línea de base. El error de 004 permanece. Se conserva el fallo intermedio en el registro.
+
+![Ejecución 38](evidencias_etapa5/t5_p2_reintento_flujo.webp)
+
+![Registro recuperado](evidencias_etapa5/t5_p2_reintento_terminal.webp)
+
+### T5-P3 — Consulta vacía (12/12/2026)
+
+**Objetivo y esperado:** detectar una entrada de cero bytes antes de enviar solicitudes, registrar `error` y conservar los 16 resultados anteriores. No generar nuevas ejecuciones en n8n.
+
+**Preparación:** copia `data/state_t5_test.json` desde `data/state_t5_after_prompt.json`; cambio de `state_file` a la copia; creación de `inbox/consulta_017.txt` mediante `touch`. Comprobación aportada:
+
+```text
+% wc -c inbox/consulta_017.txt
+       0 inbox/consulta_017.txt
+```
+
+**Resultado obtenido** tras `python processor.py`:
+
+```json
+{
+  "id": "consulta_017",
+  "status": "error",
+  "reason": "El archivo de consulta está vacío"
+}
+```
+
+```text
+% diff data/state_t5_after_prompt.json data/state_t5_test.json
+169a170,174
+>   },
+>   "consulta_017": {
+>     "id": "consulta_017",
+>     "status": "error",
+>     "reason": "El archivo de consulta está vacío"
+```
+
+**Conclusión:** cumple. Se preservaron los 16 registros; el historial sigue en ID 38. La validación temprana evita invocar el workflow y el modelo. El registro `error` es un estado interno, no una respuesta de Gemini.
+
+![Historial sin nuevas ejecuciones](evidencias_etapa5/t5_p3_sin_ejecuciones.webp)
+
+### T5-P4 — Archivo de estado corrupto (12/12/2026)
+
+**Objetivo y esperado:** detectar sintaxis JSON inválida, interrumpir el procesamiento con código distinto de cero, informar la ruta, preservar el archivo corrupto y no enviar consultas.
+
+**Preparación:** copia de `data/state_t5_test.json` en `data/state_t5_corrupt.json`, inicialmente idéntica según `diff`; cambio de `state_file` a esta copia. Se eliminó la llave inicial con `nano` y se preservó una copia de evidencia `data/state_t5_corrupt_evidencia.json`.
+
+```text
+% diff data/state_t5_test.json data/state_t5_corrupt.json
+1c1
+< {
+---
+>
+```
+
+**Resultado observado** (ruta local conservada tal como fue comunicada):
+
+```text
+% python processor.py
+Error del procesador: El archivo de estado está corrupto: /Users/pabloacosta/Desktop/utec_proyecto_final/centro-horizonte/data/state_t5_corrupt.json
+% echo $?
+1
+% diff data/state_t5_corrupt_evidencia.json data/state_t5_corrupt.json
+```
+
+El último comando no mostró diferencias. Se informó que no hubo nuevas ejecuciones de n8n.
+
+**Conclusión:** cumple. El procesador no interpreta un estado corrupto como uno vacío ni lo sobrescribe. Evita pérdida de información y reprocesamiento accidental. No se dispone de captura específica del historial posterior a T5-P4; se registra la comprobación comunicada por el operador.
+
+### T5-P5 — Fallo de conexión con n8n (12/12/2026)
+
+**Consulta 018:** ¿Cuánto dura Programación Inicial?
+
+**Objetivo y esperado:** con URL de producción correcta y n8n detenido, omitir 001–016, detectar nuevamente la entrada vacía 017 y registrar un error de conexión para 018, conservando los resultados anteriores. En condiciones normales, la respuesta esperada es ocho semanas (fuente `cursos`).
+
+**Preparación:** copia de `data/state_t5_after_prompt.json` en `data/state_t5_connection.json`; cambio de `state_file` a la copia. Se añadió 018 y se comprobó que no estaba vacía. Se indicó detener n8n mediante `docker compose stop` y comprobar con `docker compose ps -a`. El fallo observado acredita la indisponibilidad de la conexión.
+
+```text
+% wc -c inbox/consulta_018.txt
+      38 inbox/consulta_018.txt
+```
+
+**Resultado observado** (fragmento aportado de `python processor.py`):
+
+```text
+[OMITIDA] consulta_014: ya está finalizada.
+[OMITIDA] consulta_015: ya está finalizada.
+[OMITIDA] consulta_016: ya está finalizada.
+[ERROR] consulta_017: El archivo de consulta está vacío
+[PROCESANDO] consulta_018
+[ERROR] consulta_018: No se pudo leer la respuesta del Webhook: <urlopen error [Errno 61] Connection refused>
+```
+
+**Persistencia y conservación:**
+
+```text
+% diff data/state_t5_after_prompt.json data/state_t5_connection.json
+169a170,179
+>   },
+>   "consulta_017": {
+>     "id": "consulta_017",
+>     "status": "error",
+>     "reason": "El archivo de consulta está vacío"
+>   },
+>   "consulta_018": {
+>     "id": "consulta_018",
+>     "status": "error",
+>     "reason": "No se pudo leer la respuesta del Webhook: <urlopen error [Errno 61] Connection refused>"
+```
+
+**Conclusión:** cumple. Se captura una excepción de conexión, distinta del HTTP 500 de T5-P2. Se preservan los 16 registros originales y se registran los dos errores nuevos. 
+
+### T5-P5.1 — Recuperación de la conexión (12/12/2026)
+
+**Esperado:** preservar el fallo en `data/state_t5_connection_error.json`, restablecer n8n, omitir 16 consultas, mantener el error de 017 y resolver 018 con ocho semanas y fuente `cursos`. Se mantuvo el prompt modificado.
+
+**Resultado observado:** la salida completa de `python processor.py` mostró `[OMITIDA] consulta_001` a `[OMITIDA] consulta_016` (16 omisiones); terminó con:
+
+```text
+[ERROR] consulta_017: El archivo de consulta está vacío
+[PROCESANDO] consulta_018
+[CORRECTO] consulta_018: resolved
+```
+
+```text
+% diff data/state_t5_connection_error.json data/state_t5_connection.json
+178,179c178,184
+<     "status": "error",
+<     "reason": "No se pudo leer la respuesta del Webhook: <urlopen error [Errno 61] Connection refused>"
+---
+>     "category": "cursos",
+>     "status": "resolved",
+>     "answer": "El curso de Programación Inicial dura ocho semanas.",
+>     "reason": null,
+>     "sources": [
+>       "cursos"
+>     ]
+```
+
+**Conclusión:** cumple. La respuesta aceptada por Python es correcta y está respaldada por `cursos`. Los 17 registros restantes se conservaron. El error permanente de entrada continúa detectándose sin impedir la recuperación del error transitorio. 
+
+### T5-P6 — Incumplimiento del contrato JSON (12/12/2026)
+
+**Consulta 019:** ¿Programación Inicial requiere computadora?
+
+**Objetivo y esperado:** comprobar `validar_respuesta()` con un objeto sintácticamente válido pero incompatible con el contrato. Se esperan 17 omisiones, error de entrada para 017 y rechazo de 019 sin modificar los resultados anteriores. La respuesta normal esperada, una vez restaurado el flujo, es afirmativa y respaldada por `cursos`.
+
+**Preparación:** se copió `data/state_t5_connection.json` a `data/state_t5_contract.json` y se configuró `state_file` con esta ruta. Se preservó el workflow en `workflow_prompt_v2.json`. Se conectó directamente `Webhook` a `Respond to Webhook`, dejando fuera lectura de archivos, extracción, LLM/Gemini y validación JavaScript. Se configuró `Respond With: JSON`, `Response Body: Fixed`, `Response Code: 200` (visible en la captura posterior de restauración). No se cambió el prompt para inducir el error: se utilizó una respuesta controlada.
+
+**Respuesta deliberadamente inválida:**
+
+```json
+{
+  "id": "consulta_019",
+  "category": "cursos",
+  "status": "resolved",
+  "answer": null,
+  "reason": null,
+  "sources": ["cursos"]
+}
+```
+
+El JSON es válido sintácticamente; infringe la regla de que `resolved` exige `answer` textual no vacío.
+
+![Conexión temporal](evidencias_etapa5/t5_p6_flujo_temporal.webp)
+
+![Respuesta fija de prueba](evidencias_etapa5/t5_p6_respuesta_fija.webp)
+
+**Resultado observado:** `python processor.py` mostró 16 omisiones de 001–016, error de entrada de 017, omisión de 018 y:
+
+```text
+[PROCESANDO] consulta_019
+[ERROR] consulta_019: Una respuesta resolved necesita answer no vacío
+```
+
+```text
+% diff data/state_t5_connection.json data/state_t5_contract.json
+184a185,189
+>   },
+>   "consulta_019": {
+>     "id": "consulta_019",
+>     "status": "error",
+>     "reason": "Una respuesta resolved necesita answer no vacío"
+```
+
+**Conclusión:** cumple. Python recibió e interpretó el objeto, rechazó el incumplimiento contractual y persistió el error sin modificar los 18 registros previos. El diseño temporal excluye Gemini; no se dispone de la captura específica de la ejecución que confirme su recorrido y código HTTP efectivos. No se afirma que esta prueba cubra todas las reglas del contrato.
+
+### T5-P6.1 — Restauración funcional y recuperación (12/12/2026)
+
+**Esperado:** restaurar conexiones y respuesta dinámica, mantener el prompt modificado para no introducir una segunda variable, conservar la evidencia de error en `data/state_t5_contract_error.json` y reintentar 019. Se esperan 17 omisiones, 017 en `error` y 019 en `resolved` con fuente `cursos`.
+
+**Restauración:** el respaldo `workflow_prompt_v2.json` contiene la configuración original del nodo:
+
+```json
+{
+  "respondWith": "json",
+  "responseBody": "={{ $json }}",
+  "options": {}
+}
+```
+
+En el editor se restableció `Response Body` en modo Expression con `{{ $json }}` y se eliminó la opción HTTP 200 explícita. Se reconectó el flujo completo y se indicó publicar como `T5-P6.1-workflow-restaurado`.
+
+![Conexiones restauradas](evidencias_etapa5/t5_p6_flujo_restaurado.webp)
+
+![Respuesta dinámica restaurada](evidencias_etapa5/t5_p6_respuesta_restaurada.webp)
+
+**Resultado obtenido:** la terminal mostró las 17 omisiones previstas y el error de 017; terminó con:
+
+```text
+[PROCESANDO] consulta_019
+[CORRECTO] consulta_019: resolved
+```
+
+```text
+% diff data/state_t5_contract_error.json data/state_t5_contract.json
+188,189c188,194
+<     "status": "error",
+<     "reason": "Una respuesta resolved necesita answer no vacío"
+---
+>     "category": "cursos",
+>     "status": "resolved",
+>     "answer": "Sí, para el curso de Programación Inicial cada estudiante necesita contar con computadora y conexión a internet.",
+>     "reason": null,
+>     "sources": [
+>       "cursos"
+>     ]
+```
+
+**Conclusión:** cumple. La respuesta aceptada es coherente con la pregunta y con la documentación, las fuentes son pertinentes y los 18 registros anteriores permanecen intactos. Se comprueba la restauración funcional por el resultado persistido; falta una captura de la ejecución final que acredite su ID y versión exactos.
+
+El caso 019 también es una pregunta cerrada y utiliza correctamente «Sí». Por tanto, el defecto de 004 no se reproduce en todas las preguntas similares. Como 019 se ejecutó con el prompt modificado, no constituye una comparación antes/después para este caso ni demuestra que la instrucción agregada sea eficaz.
+
+### Evidencias gráficas
+
+Las capturas adjuntas al informe muestran las condiciones iniciales, la regla añadida, la versión ejecutada y el error del proveedor. Se incluye también la captura histórica de la ejecución 18 para distinguirla de la nueva versión.
+
+**T5-P1 — Estado inicial y ejecución 18**
+
+![T5-P1 — Estado inicial y ejecución 18](evidencias_etapa5/t5_p1_estado_inicial.webp)
+
+**T5-P2 — Nueva instrucción en el editor**
+
+![T5-P2 — Nueva instrucción en el editor](evidencias_etapa5/t5_p2_prompt_modificado.webp)
+
+**T5-P2 — Inspección histórica de ejecución 18 (prompt original)**
+
+![T5-P2 — Inspección histórica de ejecución 18 (prompt original)](evidencias_etapa5/t5_p2_prompt_historico.webp)
+
+**T5-P2 — Ejecución 36 y versión modificada**
+
+![T5-P2 — Ejecución 36 y versión modificada](evidencias_etapa5/t5_p2_version_ejecutada.webp)
+
+**T5-P2 — Ejecución 37: HTTP 429 por RPM**
+
+![T5-P2 — Ejecución 37: HTTP 429 por RPM](evidencias_etapa5/t5_p2_error_gemini.webp)
+
+### Balance final y decisión sobre la modificación
+
+| Condición obligatoria | Evidencia | Resultado |
+|---|---|---|
+| Consulta vacía | T5-P3: 0 bytes, error persistido, diff, historial ID 38 | Cumple |
+| Persistencia entre ejecuciones | T4-P2/P3, T5-P1 y recuperaciones T5-P2.1, P5.1, P6.1 | Cumple |
+| Respuesta que incumple contrato JSON | T5-P6: objeto controlado, rechazo específico y diff | Cumple |
+| Archivo de estado corrupto | T5-P4: mensaje, código 1, diff sin diferencias | Cumple |
+| Fallo de conexión con n8n | T5-P5: Connection refused, registro y diff | Cumple |
+| Fallo del proveedor (adicional) | T5-P2: HTTP 429 por RPM, HTTP 500 recibido por Python | Cumple |
+| Recuperación de fallos (adicional) | T5-P2.1, P5.1 y P6.1 | Cumple |
+
+**Decisión:** descartar la instrucción agregada al prompt. La respuesta de 004 se mantuvo literalmente igual y siguió siendo contradictoria; no se demostró una mejora semántica atribuible a la modificación. El resultado correcto de 019 muestra que el problema no es universal, pero no prueba que el prompt original hubiese respondido igual a esa consulta. Se conservan los resultados de ambas versiones, incluso los fallidos. La base de conocimiento no se modificó: su posible reorganización queda como mejora independiente. No se modificó el código Python.
+
+**Acción de cierre operativo:** retirar únicamente la regla agregada en T5-P2, publicar el workflow con el prompt original y exportar la versión definitiva. Esta es la decisión adoptada para la entrega; no se dispone aún de evidencia de que se haya ejecutado la reversión. Restablecer la configuración habitual y separar las consultas y estados experimentales de los archivos de entrega, sin borrar las evidencias.
+
+**Limitaciones:** una ejecución comparativa por consulta (más recuperación de 016) no permite estimar la frecuencia del error ni atribuir todas las variaciones al prompt. Los casos 009 y 010 se consideran derivaciones coherentes con la regla de consultas mixtas; 011 comunica una ausencia de información explícitamente documentada sin negar la actividad futura. Se conserva la observación inicial de T4 como antecedente revisado. Los estados `resolved` no equivalen necesariamente a respuestas semánticamente correctas. La validación contractual probada no detecta por sí sola contradicciones en lenguaje natural.
+
+### Archivos y conservación de evidencia
+
+| Archivo local | Función |
+|---|---|
+| `data/state.json` | Línea de base de T4 (13 casos) |
+| `data/state_t5_before.json` | Línea de base consolidada (16 casos) |
+| `data/state_t5_after_prompt.json` | Comparación con prompt modificado tras recuperar 016 |
+| `data/state_t5_after_prompt_error.json` | Copia de fallo 016 propuesta; existencia no confirmada |
+| `data/state_t5_test.json` | Consulta vacía |
+| `data/state_t5_corrupt.json`, `data/state_t5_corrupt_evidencia.json` | Copias corruptas para prueba y comparación |
+| `data/state_t5_connection_error.json`, `data/state_t5_connection.json` | Antes y después de recuperar 018 |
+| `data/state_t5_contract_error.json`, `data/state_t5_contract.json` | Antes y después de recuperar 019 |
+| `workflow_prompt_v2.json` | Respaldo del workflow con modificación experimental |
+
+Las salidas transcritas proceden de los registros comunicados durante las pruebas (se normalizaron espacios y se abreviaron los prompts de terminal en algunos fragmentos). Los comandos de preparación no siempre cuentan con transcripción completa. Las capturas incluidas son las disponibles; no se fabricaron capturas ni IDs faltantes. Conservar los archivos originales locales y las versiones exportadas, evitando publicar credenciales. Las pruebas de estado se realizaron sobre copias; la fase comparativa comenzó con un nuevo objeto vacío. Las cinco comprobaciones exigidas y la comparación de las doce consultas originales están documentadas.
