@@ -14,18 +14,20 @@ Se coordinaron los horarios de trabajo y se establecieron las metas de la primer
 
 | Responsable | Actividad |
 |---|---|
-| Pablo Acosta | Creación del repositorio y comienzo de la tarea 1: preparación y verificación del entorno. |
-| Matías Cardozo | Tarea 2: desarrollo del procesador Python (`processor.py`). |
-| Noelia Rodríguez | Incorporación prevista al desarrollo del workflow de n8n (tarea 3). |
+| Pablo Acosta | Creación del repositorio y comienzo de la Etapa 1 — Preparación del entorno (E1). |
+| Matías Cardozo | Etapa 2 — Desarrollo del procesador Python (E2) (`processor.py`). |
+| Noelia Rodríguez | Incorporación prevista a la Etapa 3 — Desarrollo del workflow de n8n (E3). |
 | Todo el equipo | Elaboración y revisión del documento de diseño y mantenimiento de la bitácora. |
 
 La distribución podrá actualizarse durante el desarrollo. Se procurará que todos los integrantes comprendan el funcionamiento de los componentes y las decisiones adoptadas.
 
-Se utilizará un único documento de bitácora, con una entrada por sesión relevante, identificada por fecha e hito. Se mantendrá el formato de ocho campos de la plantilla y se procurará que todos los integrantes comprendan el trabajo de sus pares.
+Se utilizará un único documento de bitácora, con una entrada por sesión relevante, identificada por fecha y etapa. Se mantendrá el formato de ocho campos de la plantilla y se procurará que todos los integrantes comprendan el trabajo de sus pares.
 
 ## Registro de trabajo
 
-### 01/12/2026 – Tarea 0: organización inicial, análisis y diseño
+Las etapas y sus códigos E0–E6 siguen la clasificación definida en el [README.md](../README.md). Las entradas mantienen su cronología y las decisiones registradas en cada sesión.
+
+### 01/12/2026 – Etapa 0 — Lectura de documentos y diseño de la solución (E0) — organización inicial
 
 #### Fecha y participantes
 
@@ -74,14 +76,14 @@ Se descartó la alternativa de ingreso interactivo mediante `input()` por no aju
 
 Completar para el martes 8 de diciembre de 2026:
 
-- Tarea 0: analizar el problema y diseñar la solución.
-- Tarea 1: preparar y verificar el entorno.
-- Tarea 2: desarrollar el procesador Python.
+- Etapa 0 — Lectura de documentos y diseño de la solución (E0).
+- Etapa 1 — Preparación del entorno (E1).
+- Etapa 2 — Desarrollo del procesador Python (E2).
 
 
 ---
 
-### 04–05/12/2026 – Tarea 1: preparación y verificación del entorno
+### 04–05/12/2026 – Etapa 1 — Preparación del entorno (E1)
 
 #### Fecha y participantes
 
@@ -184,7 +186,7 @@ Valores observados para la comprobación del montaje:
 
 Estos valores indican un montaje de solo lectura. La comprobación se realizó sin intentar escribir en la documentación ni modificar la configuración del starter.
 
-##### Balance de la tarea
+##### Balance de la etapa
 
 | Requisito | Resultado |
 |---|---|
@@ -223,7 +225,7 @@ Pablo: continuar las verificaciones del entorno cuando corresponda. Equipo: dist
 
 ---
 
-### 06/12/2026 – Coordinación y planificación de la segunda semana; tareas 2 y 3
+### 06/12/2026 – Coordinación y planificación de la segunda semana (E2 y E3)
 
 #### Fecha y participantes
 
@@ -238,7 +240,7 @@ Organizar la segunda semana de trabajo y establecer los hitos de desarrollo, int
 - Coordinación del equipo a través de Discord para organizar la segunda semana de trabajo, establecer objetivos y definir los plazos de integración, pruebas y entrega.
 - Matías entrega una primera implementación de `processor.py`, con una estructura modular y abundantes comentarios que documentan las funciones y operaciones realizadas.
 - Pablo comienza un proceso de lectura y análisis del código con asistencia de ChatGPT, orientado a comprender su funcionamiento, identificar las decisiones técnicas adoptadas y elaborar un borrador para incorporar al documento de diseño.
-- Noelia avanza en el desarrollo del workflow de n8n, correspondiente a la tarea 3.
+- Noelia avanza en el desarrollo del workflow de n8n, correspondiente a la E3.
 
 #### Decisiones y motivos
 
@@ -255,9 +257,9 @@ La meta es terminar y entregar el proyecto el domingo 13/12 y dedicar el lunes 1
 **Calendario e hitos**
 
 - **Domingo 6 y lunes 7:** comenzar el workflow de n8n y avanzar en `processor.py`.
-- **Martes 8:** finalizar el procesador Python y el workflow (tareas 2 y 3).
-- **Miércoles 9 y jueves 10:** integración, pruebas y correcciones (tareas 4 y 5).
-- **Viernes 11:** consolidar la entrega (tarea 6).
+- **Martes 8:** finalizar el procesador Python y el workflow (E2 y E3).
+- **Miércoles 9 y jueves 10:** integración, pruebas y correcciones (E4 y E5).
+- **Viernes 11:** consolidar la entrega (E6).
 - **Sábado 12:** margen para resolver dificultades pendientes.
 - **Domingo 13:** revisión final y entrega anticipada.
 - **Lunes 14:** reunión del equipo, preparación y ensayo de la presentación oral.
@@ -281,11 +283,11 @@ No se registran materiales corregidos o descartados en esta sesión.
 
 #### Próximos pasos y responsables
 
-Matías: continuar la tarea 2. Noelia: continuar la tarea 3. Pablo: avanzar en la lectura del procesador y el borrador de diseño. Equipo: seguir el cronograma propuesto.
+Matías: continuar la E2. Noelia: continuar la E3. Pablo: avanzar en la lectura del procesador y el borrador de diseño. Equipo: seguir el cronograma propuesto.
 
 ---
 
-### 07/12/2026 – Tareas 2 y 3: análisis del procesador y consolidación de la documentación
+### 07/12/2026 – E2 y E3 — Análisis del procesador y consolidación de la documentación
 
 #### Fecha y participantes
 
@@ -355,7 +357,7 @@ Noelia: completar el workflow. Pablo y Matías: avanzar en las pruebas del proce
 
 ---
 
-### 08/12/2026 – Encuentro presencial: pruebas del procesador y coordinación
+### 08/12/2026 – E2 y E3 — Encuentro presencial: pruebas del procesador y coordinación
 
 #### Fecha y participantes
 
@@ -393,7 +395,7 @@ Equipo: completar el workflow, realizar la integración y verificar el funcionam
 
 ---
 
-### 08/12/2026 – Tarea 3: implementación y verificación del workflow en n8n
+### 08/12/2026 – Etapa 3 — Desarrollo del workflow de n8n (E3) — implementación y verificación
 
 #### Fecha y participantes
 
@@ -438,7 +440,7 @@ Noelia: desarrollo y pruebas del workflow. Pablo: revisión del diseño y docume
 
 ---
 
-### 09/12/2026 – Tarea 3: pruebas del workflow desarrollado por Noelia
+### 09/12/2026 – Etapa 3 — Desarrollo del workflow de n8n (E3) — pruebas del workflow desarrollado por Noelia
 
 #### Fecha y participantes
 
@@ -478,7 +480,7 @@ Pablo: conectar `processor.py` al endpoint de producción y realizar las pruebas
 
 ---
 
-### 10/12/2026 – Tarea 4: integración y pruebas de persistencia
+### 10/12/2026 – Etapa 4 — Integración y persistencia (E4)
 
 #### Fecha y participantes
 
@@ -496,7 +498,7 @@ Integrar el procesador Python con el workflow de n8n y verificar el procesamient
 - Se agregó una nueva consulta a `inbox/` y se comprobó que se procesaba e incorporaba a `data.json` sin enviar nuevamente las demás consultas.
 - Se documentaron las pruebas de integración y persistencia en `docs/pruebas.md`.
 - Se fusionaron los cambios de Noelia: incorporación del workflow al repositorio, documentación de respaldo en `docs/diseno.md` y entrada en la bitácora.
-- Matías entregó las pruebas correspondientes a la etapa de probar mejoras.
+- Matías entregó las pruebas correspondientes a la Etapa 5 — Pruebas y mejoras (E5).
 
 #### Decisiones y motivos
 
@@ -504,7 +506,7 @@ Se verificó que la persistencia permite recuperar los estados de las consultas 
 
 #### Dificultades y cómo se investigaron
 
-Se identificó la `consulta_011` como un caso que requiere revisión semántica en la etapa de probar mejoras.
+Se identificó la `consulta_011` como caso de contraste para revisar el criterio de derivación en E5, no como fallo confirmado.
 
 #### Uso de IA o ayuda externa y cómo se verificó
 
@@ -512,15 +514,15 @@ Se utilizó ChatGPT como apoyo para interpretar los resultados, estudiar el clie
 
 #### Material generado que se corrigió o descartó y motivo
 
-Se identificó la respuesta de `consulta_011` como un resultado pendiente de revisión. No se registra su corrección en esta sesión.
+Se registró la respuesta de `consulta_011` como caso de contraste pendiente de evaluación en E5. No se modificó en esta sesión.
 
 #### Próximos pasos y responsables
 
-Equipo: avanzar a la etapa de probar mejoras.
+Equipo: avanzar a la Etapa 5 — Pruebas y mejoras (E5).
 
 ---
 
-### 11/12/2026 – Tarea 5: diseño de pruebas y evaluación del prompt
+### 11/12/2026 – Etapa 5 — Pruebas y mejoras (E5) — diseño de pruebas y evaluación del prompt
 
 #### Fecha y participantes
 
@@ -528,11 +530,11 @@ Equipo: avanzar a la etapa de probar mejoras.
 
 #### Propósito de la sesión
 
-Diseñar las pruebas de la etapa 5, consolidar la línea de base y evaluar una modificación del prompt a partir de los problemas detectados durante la integración.
+Diseñar las pruebas de la E5, consolidar la línea de base y evaluar una modificación del prompt a partir de los problemas detectados durante la integración.
 
 #### Cambios realizados y evidencia asociada
 
-- Reconstrucción documental de las trece consultas procesadas durante la etapa 4 y contraste con la base de conocimiento.
+- Reconstrucción documental de las trece consultas procesadas durante la E4 y contraste con la base de conocimiento.
 - Incorporación de tres consultas propias propuestas por Matías, definiendo previamente los resultados esperados.
 - Consolidación de una línea de base de dieciséis consultas: once `resolved` y cinco `needs_review`.
 - Incorporación de una instrucción de coherencia lógica y semántica al prompt y nueva ejecución del paquete completo.
@@ -560,15 +562,15 @@ Pablo: comprobar la recuperación de la consulta 016, completar las pruebas téc
 
 ---
 
-### 12/12/2026 – Tarea 5: pruebas de robustez y cierre de la evaluación
+### 12/12/2026 – Etapa 5 — Pruebas y mejoras (E5) — robustez y cierre de la evaluación
 
 #### Fecha y participantes
 
-12 de diciembre de 2026. Pablo Acosta.
+12 de diciembre de 2026. 
 
 #### Propósito de la sesión
 
-Completar las comprobaciones técnicas de la etapa 5, evaluar los mecanismos de recuperación del sistema y consolidar las conclusiones experimentales.
+Completar las comprobaciones técnicas de la E5, evaluar los mecanismos de recuperación del sistema y consolidar las conclusiones experimentales.
 
 #### Cambios realizados y evidencia asociada
 
@@ -577,7 +579,7 @@ Completar las comprobaciones técnicas de la etapa 5, evaluar los mecanismos de 
 - Comprobación del fallo de conexión con n8n y recuperación tras reiniciar el contenedor.
 - Modificación temporal del workflow para generar una respuesta que incumpliera el contrato JSON, sin intervención de Gemini.
 - Restauración funcional del workflow y recuperación de la consulta afectada.
-- Consolidación del informe de la etapa 5 para incorporar a `docs/pruebas.md`, incluyendo comandos, resultados, comparaciones y capturas.
+- Consolidación del informe de la E5 para incorporar a `docs/pruebas.md`, incluyendo comandos, resultados, comparaciones y capturas.
 
 #### Decisiones y motivos
 
@@ -599,4 +601,4 @@ Se descartó la instrucción adicional incorporada al prompt por no demostrar la
 
 #### Próximos pasos y responsables
 
-Equipo: consolidar la documentación definitiva, revisar los requisitos de entrega y preparar la presentación y demostración del sistema.
+Equipo: avanzar a la Etapa 6 — Consolidación de la entrega y preparación de la defensa (E6): consolidar la documentación definitiva, revisar los requisitos de entrega y preparar la presentación y demostración del sistema.
