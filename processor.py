@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Procesador de consultas del Centro Horizonte."""
 
@@ -7,6 +6,7 @@
 import json
 import sys
 from pathlib import Path
+from copy import deepcopy
 
 # Importamos la función que se comunica con n8n
 # y la excepción que informa si ocurre un error en el Webhook.
@@ -246,6 +246,33 @@ def registrar_error(estados, identificador, motivo):
     }
 
 
+# NUEVA FUNCIÓN: normaliza las preguntas antes de compararlas.
+def normalizar_pregunta(pregunta):
+    """Ignora diferencias de mayúsculas y espacios al comparar preguntas."""
+
+    return " ".join(pregunta.casefold().split())
+
+
+# NUEVA FUNCIÓN: busca una pregunta igual entre los resultados anteriores.
+def buscar_pregunta_repetida(pregunta, estados):
+    """Devuelve el resultado de una pregunta igual que ya fue procesada."""
+
+    pregunta_normalizada = normalizar_pregunta(pregunta)
+
+    for resultado in estados.values():
+
+        # Solo comparamos resultados finalizados que tengan una pregunta guardada.
+        if (
+            isinstance(resultado, dict)
+            and resultado.get("status") in ESTADOS_FINALES
+            and isinstance(resultado.get("question"), str)
+        ):
+            if normalizar_pregunta(resultado["question"]) == pregunta_normalizada:
+                return resultado
+
+    return None
+
+
 def procesar_consultas(url_webhook, carpeta_entrada, ruta_estado, estados):
     """Procesa las consultas pendientes y conserva sus resultados."""
 
@@ -269,75 +296,135 @@ def procesar_consultas(url_webhook, carpeta_entrada, ruta_estado, estados):
     # Recorremos uno por uno todos los archivos de consultas encontrados.
     for archivo_consulta in archivos_consulta:
 
-        # Obtenemos el identificador a partir del nombre del archivo.
-        # Por ejemplo, consulta_001.txt tendrá como identificador consulta_001.
-        identificador = archivo_consulta.stem
-
-        # Buscamos si ya existe un resultado anterior para esa consulta.
-        estado_anterior = estados.get(identificador, {})
-
-        # Si la consulta ya tiene un estado final, no la enviamos nuevamente.
-        # Los estados error no se incluyen aquí porque deben poder reintentarse.
-        if (
-            isinstance(estado_anterior, dict)
-            and estado_anterior.get("status") in ESTADOS_FINALES
-        ):
-            print(f"[OMITIDA] {identificador}: ya está finalizada.")
-            continue
-
         try:
-            # Leemos el contenido del archivo como texto y eliminamos
-            # los espacios y saltos de línea innecesarios de los extremos.
-            pregunta = archivo_consulta.read_text(
-                encoding="utf-8"
-            ).strip()
+            # Leemos el contenido del archivo como texto.
+            # Cada línea del archivo representa una pregunta independiente.
+            contenido = archivo_consulta.read_text(encoding="utf-8")
 
-            # No enviamos consultas vacías al Webhook.
-            if not pregunta:
-                raise ValueError("El archivo de consulta está vacío")
-
-            # Preparamos los datos con el formato que espera n8n.
-            datos = {
-                "id": identificador,
-                "question": pregunta,
-            }
-
-            # Informamos qué consulta estamos procesando.
-            print(f"[PROCESANDO] {identificador}")
-
-            # Enviamos la consulta al Webhook y recibimos su respuesta.
-            respuesta = call_n8n(url_webhook, datos)
-
-            # Comprobamos que la respuesta recibida cumpla las reglas
-            # establecidas en la especificación técnica.
-            respuesta_validada = validar_respuesta(respuesta, identificador)
-
-            # Si la respuesta es válida, la guardamos en el diccionario.
-            estados[identificador] = respuesta_validada
-
-            # Informamos que el procesamiento terminó correctamente.
-            print(
-                f"[CORRECTO] {identificador}: "
-                f"{respuesta_validada['status']}"
-            )
-
-        # Capturamos errores de lectura, codificación, comunicación
-        # con n8n o validación de la respuesta.
-        except (OSError, UnicodeError, WebhookError, ValueError) as exc:
-
-            # Registramos el error sin eliminar los resultados de otras consultas.
+        # Capturamos errores de lectura o codificación del archivo.
+        except (OSError, UnicodeError) as exc:
+            identificador = f"{archivo_consulta.stem}_001"
             registrar_error(estados, identificador, exc)
             hubo_errores = True
+            guardar_estado(ruta_estado, estados)
 
-            # Mostramos el error por la salida estándar de errores.
             print(
                 f"[ERROR] {identificador}: {exc}",
                 file=sys.stderr,
             )
+            continue
 
-        # Después de procesar cada consulta, guardamos el estado actualizado.
-        # Así se conservan los resultados aunque otra consulta falle después.
-        guardar_estado(ruta_estado, estados)
+        # Separamos el contenido en líneas para procesar cada pregunta.
+        preguntas = contenido.splitlines()
+
+        # Si el archivo está vacío, generamos una pregunta vacía
+        # para registrar el error correspondiente.
+        if not preguntas:
+            preguntas = [""]
+
+        # Procesamos cada línea como una consulta independiente.
+        for numero_linea, pregunta_original in enumerate(preguntas, start=1):
+
+            # Creamos un identificador con el nombre del archivo
+            # y el número de línea de la pregunta.
+            # Por ejemplo: consultas.txt -> consultas_001.
+            identificador = f"{archivo_consulta.stem}_{numero_linea:03d}"
+
+            # Buscamos si ya existe un resultado anterior para ese identificador.
+            estado_anterior = estados.get(identificador, {})
+
+            # Si la consulta ya tiene un estado final, no la procesamos nuevamente.
+            # Los estados error no se incluyen porque deben poder reintentarse.
+            if (
+                isinstance(estado_anterior, dict)
+                and estado_anterior.get("status") in ESTADOS_FINALES
+            ):
+                print(f"[OMITIDA] {identificador}: ya está finalizada.")
+                continue
+
+            try:
+                # Eliminamos los espacios y saltos de línea innecesarios
+                # de los extremos de la pregunta.
+                pregunta = pregunta_original.strip()
+
+                # No enviamos consultas vacías al Webhook.
+                if not pregunta:
+                    raise ValueError("La pregunta está vacía")
+
+                # Buscamos si la misma pregunta ya fue procesada,
+                # aunque se encuentre guardada con otro identificador.
+                resultado_anterior = buscar_pregunta_repetida(
+                    pregunta,
+                    estados,
+                )
+
+                if resultado_anterior is not None:
+
+                    # Copiamos el resultado anterior sin modificar el original.
+                    resultado_copiado = deepcopy(resultado_anterior)
+
+                    # Actualizamos el identificador y el texto de la pregunta.
+                    resultado_copiado["id"] = identificador
+                    resultado_copiado["question"] = pregunta
+
+                    # Guardamos el resultado reutilizado sin llamar a n8n.
+                    estados[identificador] = resultado_copiado
+
+                    print(
+                        f"[DUPLICADA] {identificador}: "
+                        "se reutilizó un resultado anterior."
+                    )
+
+                else:
+                    # Preparamos los datos con el formato que espera n8n.
+                    datos = {
+                        "id": identificador,
+                        "question": pregunta,
+                    }
+
+                    # Informamos qué consulta estamos procesando.
+                    print(f"[PROCESANDO] {identificador}")
+
+                    # Enviamos la consulta al Webhook y recibimos su respuesta.
+                    respuesta = call_n8n(url_webhook, datos)
+
+                    # Comprobamos que la respuesta recibida cumpla las reglas
+                    # establecidas en la especificación técnica.
+                    respuesta_validada = validar_respuesta(
+                        respuesta,
+                        identificador,
+                    )
+
+                    # Guardamos también el texto de la pregunta
+                    # para poder detectar duplicados en futuras ejecuciones.
+                    respuesta_validada["question"] = pregunta
+
+                    # Si la respuesta es válida, la guardamos en el diccionario.
+                    estados[identificador] = respuesta_validada
+
+                    # Informamos que el procesamiento terminó correctamente.
+                    print(
+                        f"[CORRECTO] {identificador}: "
+                        f"{respuesta_validada['status']}"
+                    )
+
+            # Capturamos errores de lectura, codificación, comunicación
+            # con n8n o validación de la respuesta.
+            except (OSError, UnicodeError, WebhookError, ValueError) as exc:
+
+                # Registramos el error sin eliminar los resultados de otras consultas.
+                registrar_error(estados, identificador, exc)
+                hubo_errores = True
+
+                # Mostramos el error por la salida estándar de errores.
+                print(
+                    f"[ERROR] {identificador}: {exc}",
+                    file=sys.stderr,
+                )
+
+            # Después de procesar cada pregunta, guardamos el estado actualizado.
+            # Así se conservan los resultados aunque otra pregunta falle después.
+            guardar_estado(ruta_estado, estados)
 
     # Devolvemos True si ocurrió algún error y False si no hubo errores.
     return hubo_errores
