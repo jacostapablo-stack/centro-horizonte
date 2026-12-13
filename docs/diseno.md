@@ -1,5 +1,7 @@
 # Diseño de la solución – Centro Horizonte
 
+Los apartados 1–5 corresponden a Etapa 0 — Lectura de documentos y diseño de la solución (E0). El apartado 6 documenta Etapa 2 — Desarrollo del procesador Python (E2) y el apartado 7, Etapa 3 — Desarrollo del workflow de n8n (E3). Se conserva el carácter histórico del diseño inicial; los resultados posteriores de E4 y E5 se documentan en [pruebas.md](pruebas.md). La nomenclatura común se define en el [README.md](../README.md).
+
 ## 1. Problema y alcance
 
 Centro Horizonte es una institución educativa ficticia que recibe consultas sobre cursos, inscripciones, horarios y constancias. El objetivo es desarrollar un prototipo que permita responder consultas fundamentadas en la documentación institucional o derivarlas a revisión humana cuando no puedan resolverse.
@@ -121,19 +123,18 @@ Si el archivo de persistencia está corrupto, Python informará del error sin so
 
 Se mantendrá la entrada mediante archivos de texto, descartando el ingreso interactivo con `input()` por no corresponder al alcance de la consigna. Se distinguirá la validación técnica en Python de la interpretación semántica en Gemini.
 
-Queda pendiente confirmar si se proporcionará a Gemini la base de conocimiento completa o una selección de sus secciones. También queda pendiente confirmar la revisión de las doce consultas originales de `inbox/`.
 
-Los ejemplos de este documento son ilustrativos y se basan en la documentación institucional; no constituyen pruebas ejecutadas. El diseño podrá actualizarse durante el desarrollo para reflejar las decisiones del equipo y los resultados comprobados.
+Los ejemplos de este documento son ilustrativos y se basan en la documentación institucional; no constituyen pruebas ejecutadas. Para la evaluación posterior de consultas sobre actividades presenciales y consultas mixtas, consultar las conclusiones de E5 en [pruebas.md](pruebas.md).
 
 ## Referencia técnica
 
 El contrato JSON y la política de estados se encuentran definidos en la
 [especificación técnica del proyecto](../especificacion_tecnica.md).
-## 6. Diseño e implementación del procesador Python
+## 6. Etapa 2 — Desarrollo del procesador Python (E2) — diseño e implementación
 
 El archivo `processor.py` implementa las responsabilidades de adquisición, validación, procesamiento y persistencia definidas en el diseño de Centro Horizonte. Su función es gestionar técnicamente las consultas y sus resultados, sin asumir la interpretación semántica que corresponde a Gemini ni la orquestación que corresponde a n8n.
 
-Esta sección documenta la implementación a partir de la lectura del código fuente y su relación con la especificación técnica. Los fragmentos reproducen el código examinado; en algunos casos se elimina la indentación exterior para facilitar su lectura. Las justificaciones explican la utilidad técnica de las decisiones observadas, no motivaciones personales atribuidas al autor. No constituyen resultados de pruebas ejecutadas.
+Esta sección documenta la implementación a partir de la lectura del código fuente y su relación con la especificación técnica. Los fragmentos reproducen el código examinado; en algunos casos se elimina la indentación exterior para facilitar su lectura. Las justificaciones explican la utilidad técnica de las decisiones observadas.
 
 ### 6.1. Modularidad y separación de responsabilidades
 
@@ -731,7 +732,7 @@ La implementación combina modularidad, configuración externa, validación defe
 | Persistencia incremental | `guardar_estado()`; línea 340 | Conservar el avance después de cada consulta procesada. |
 | Comunicación de errores | `sys.stderr`, `return 1`, `sys.exit()`; líneas 333–336 y 374–386 | Hacer visibles los fallos de ejecución. |
 
-La etapa de pruebas deberá contrastar este comportamiento previsto con resultados observables: procesamiento de las consultas originales, omisión de estados finales, incorporación de nuevas consultas, reintento de errores, rechazo de entradas vacías o respuestas inválidas, conservación de archivos de estado corruptos y recuperación ante fallos de conexión.
+La Etapa 5 — Pruebas y mejoras (E5) deberá contrastar este comportamiento previsto con resultados observables: procesamiento de las consultas originales, omisión de estados finales, incorporación de nuevas consultas, reintento de errores, rechazo de entradas vacías o respuestas inválidas, conservación de archivos de estado corruptos y recuperación ante fallos de conexión.
 
 Como observaciones adicionales de lectura, la comprobación del estado anterior en las líneas 281–284 se realiza antes del bloque `try` por consulta y presupone que el valor `status` almacenado es apto para una consulta de pertenencia al conjunto. Un registro mal formado podría incumplir ese supuesto. Asimismo, el mensaje `[CORRECTO]` se imprime antes de guardar físicamente el resultado (líneas 319–340), por lo que no prueba por sí solo que la persistencia haya tenido éxito.
 
@@ -739,7 +740,7 @@ Estas observaciones no implican modificaciones del código ni resultados de prue
 
 ---
 
-## 7. Workflow de automatización en n8n
+## 7. Etapa 3 — Desarrollo del workflow de n8n (E3)
 
 **Nombre en n8n:** `My workflow`
 

@@ -1,8 +1,12 @@
-# Evidencias de pruebas del workflow
+# Registro de pruebas — Centro Horizonte
+
+La nomenclatura de etapas E0–E6 se define en el [README.md](../README.md). Se conservan los identificadores originales de consultas, archivos y versiones de ejecución.
+
+## Etapa 3 — Desarrollo del workflow de n8n (E3) — pruebas funcionales
 
 Este documento reúne pruebas realizadas contra el webhook de producción del workflow de consultas de Centro Horizonte. Los ejemplos muestran cómo el flujo recibe una pregunta, procesa la información disponible y devuelve una respuesta estructurada.
 
-## 1. Entorno de prueba
+### 1. Entorno de prueba
 
 - **Endpoint:** `http://localhost:5678/webhook/consultas`
 - **Método:** POST
@@ -14,7 +18,7 @@ Las respuestas se guardaron en archivos JSON dentro de `docs/evidencias/`. Tambi
 
 ![Workflow completo](evidencias/workflow_completo.png)
 
-## 2. Prueba 017: consulta sobre requisitos de inscripción
+### 2. Prueba 017: consulta sobre requisitos de inscripción
 
 **Objetivo:** comprobar que el sistema responde cuando la base de conocimiento contiene información suficiente.
 
@@ -44,7 +48,7 @@ Las respuestas se guardaron en archivos JSON dentro de `docs/evidencias/`. Tambi
 
 **Interpretación:** el sistema identificó la categoría `inscripciones` y devolvió una respuesta porque encontró información suficiente. El estado `resolved` indica que la consulta pudo resolverse sin revisión humana.
 
-## 3. Prueba 019: consulta sobre pagos en cuotas
+### 3. Prueba 019: consulta sobre pagos en cuotas
 
 **Objetivo:** comprobar que el sistema no inventa información cuando la base de conocimiento no permite responder con seguridad.
 
@@ -74,7 +78,7 @@ Las respuestas se guardaron en archivos JSON dentro de `docs/evidencias/`. Tambi
 
 **Interpretación:** aunque la consulta fue clasificada dentro de `inscripciones`, no se encontró información publicada suficiente para confirmar el costo en cuotas. Por eso el sistema no proporciona un precio y devuelve `needs_review`, indicando que debe intervenir una persona.
 
-## 4. Prueba de producción 001: consulta sobre calendario
+### 4. Prueba de producción 001: consulta sobre calendario
 
 **Objetivo:** comprobar una consulta sobre fechas de inicio de cursos utilizando el webhook de producción.
 
@@ -104,7 +108,7 @@ Las respuestas se guardaron en archivos JSON dentro de `docs/evidencias/`. Tambi
 
 **Interpretación:** el sistema identificó la categoría `calendario` y devolvió la fecha disponible en la información consultada. El estado `resolved` indica que la respuesta se generó sin requerir revisión humana.
 
-## 5. ¿Qué demuestra el recorrido del workflow?
+### 5. ¿Qué demuestra el recorrido del workflow?
 
 En conjunto, las pruebas permiten observar tres comportamientos:
 
@@ -117,7 +121,7 @@ El workflow utiliza la base de conocimiento como fuente de información, procesa
 Los archivos JSON incluidos en `docs/evidencias/` conservan las respuestas registradas para cada caso y permiten contrastar los ejemplos documentados con los resultados obtenidos.
 
 
-## Integración y persistencia — T4
+## Etapa 4 — Integración y persistencia (E4)
 
 **Fecha:** jueves 10 de diciembre de 2026.
 
@@ -140,7 +144,7 @@ El archivo `data/state.json` ya contenía doce registros en estado `error`, corr
 
 Se realizó una copia de respaldo fuera del proyecto y se conservó intacto el archivo original. Se decidió no reiniciar el estado porque esos registros permitían comprobar que el procesador recupera los resultados persistidos y reintenta las consultas que habían fallado.
 
-### Prueba 1 — Integración y reintento de errores
+### E4-P1 — Integración y reintento de errores
 
 **Resultado esperado:** procesar las doce consultas originales en estado `error`, recibir las respuestas del workflow y guardar los resultados.
 
@@ -200,7 +204,7 @@ La persistencia se comprobó mediante `cat data/state.json`: los doce registros 
 
 **Conclusión:** se comprobó la integración del sistema, el reintento de los doce errores previos y la persistencia de las respuestas.
 
-### Prueba 2 — Segunda ejecución con el mismo inbox
+### E4-P2 — Persistencia y omisión de consultas finalizadas
 
 **Resultado esperado:** omitir las nueve consultas `resolved` y las tres `needs_review`, sin generar nuevas solicitudes al workflow.
 
@@ -227,7 +231,7 @@ La lista de ejecuciones de n8n no presentó nuevas entradas: la última ejecuci�
 
 **Conclusión:** el procesador recuperó los estados persistidos y omitió las doce consultas finalizadas. No se generaron nuevas ejecuciones del workflow ni llamadas a Gemini a través de este.
 
-### Prueba 3 — Incorporación de una consulta nueva
+### E4-P3 — Incorporación de una consulta nueva
 
 **Resultado esperado:** procesar únicamente la consulta con identificador nuevo, omitir las doce finalizadas y guardar el nuevo resultado.
 
@@ -270,15 +274,15 @@ Mediante la inspección de `data/state.json` se comprobó la incorporación del 
 
 | Caso o identificador | Entrada o condición | Comportamiento esperado antes de ejecutar | Resultado observado | Fuentes y evidencia | Conclusión y acción |
 |---|---|---|---|---|---|
-| T4-P1 | 12 consultas; 12 registros en `error` | Reintentar, recibir y persistir las respuestas | 12 procesadas: 9 `resolved`, 3 `needs_review`, 0 `error` | Terminal, `state.json`, n8n IDs 6–17 | Integración y reintento comprobados |
-| T4-P2 | Mismo inbox de 12 consultas | Omitir todas las finalizadas | 12 omitidas, 0 procesadas, 0 ejecuciones nuevas | Terminal y n8n (último ID 17) | Persistencia y omisión comprobadas |
-| T4-P3 | Inbox con `consulta_013.txt` adicional | Procesar únicamente el identificador nuevo | 12 omitidas, 1 procesada, 1 ejecución nueva | Terminal, registro 013 en `state.json`, n8n ID 18 | Procesamiento incremental comprobado |
+| E4-P1 | 12 consultas; 12 registros en `error` | Reintentar, recibir y persistir las respuestas | 12 procesadas: 9 `resolved`, 3 `needs_review`, 0 `error` | Terminal, `state.json`, n8n IDs 6–17 | Integración y reintento comprobados |
+| E4-P2 | Mismo inbox de 12 consultas | Omitir todas las finalizadas | 12 omitidas, 0 procesadas, 0 ejecuciones nuevas | Terminal y n8n (último ID 17) | Persistencia y omisión comprobadas |
+| E4-P3 | Inbox con `consulta_013.txt` adicional | Procesar únicamente el identificador nuevo | 12 omitidas, 1 procesada, 1 ejecución nueva | Terminal, registro 013 en `state.json`, n8n ID 18 | Procesamiento incremental comprobado |
 
 En las tres pruebas se registraron trece ejecuciones exitosas del workflow y ningún error técnico nuevo. El balance de los resultados obtenidos es de diez consultas `resolved` y tres `needs_review`. Estos últimos son estados válidos del sistema, no errores técnicos.
 
 ### Observaciones cualitativas
 
-Las siguientes observaciones corresponden a la línea de base de T4. Se registran para orientar la etapa de mejora, sin modificar todavía el prompt, el workflow ni la base de conocimiento.
+Las siguientes observaciones corresponden a la línea de base de E4. Se registran para orientar la E5, sin modificar todavía el prompt, el workflow ni la base de conocimiento.
 
 **Consulta 004 — Falla semántica**
 
@@ -325,25 +329,25 @@ Las siguientes observaciones corresponden a la línea de base de T4. Se registra
 - Observación: a diferencia de la consulta 009, en este caso el sistema consideró que podía responder informando sobre la ausencia de información publicada y asignó el estado `resolved`. Ambas respuestas hacen referencia a la falta de confirmación de actividades presenciales y fechas de inicio para enero de 2027.
 - Acción: contrastar las preguntas originales 009 y 011, la política de derivación del prompt y la redacción de la base de conocimiento para determinar si la diferencia de estados está justificada. Revisar si la información disponible permite responder ambas consultas sin derivarlas a revisión humana. La consulta 011 se conserva como caso de contraste, no como un fallo confirmado.
 
-### Conclusión de T4
+### Conclusión de E4
 
 Se comprobó el recorrido completo de las consultas, la recuperación de estados, el reintento de errores, la persistencia de resultados y el procesamiento incremental. La secuencia de doce ejecuciones de n8n, ninguna ejecución nueva y una sola ejecución adicional demuestra que la gestión de estados evita reprocesamientos innecesarios.
 
-Los resultados técnicos satisfactorios no implican que todas las respuestas sean semánticamente correctas. Las observaciones de las consultas 004, 007 y 009, junto con la consulta 011 como caso de contraste para revisar el criterio de derivación, quedan registradas para T5. Los resultados originales se conservan como línea de base para la comparación posterior.
+Los resultados técnicos satisfactorios no implican que todas las respuestas sean semánticamente correctas. Las observaciones de las consultas 004, 007 y 009, junto con la consulta 011 como caso de contraste para revisar el criterio de derivación, quedan registradas para E5. Los resultados originales se conservan como línea de base para la comparación posterior.
 
-## Etapa 5 — Pruebas y mejoras: registro de ejecución
+## Etapa 5 — Pruebas y mejoras (E5) — registro de ejecución
 
 **Proyecto:** Centro Horizonte  
 **Fechas:** 11–12 de diciembre de 2026  
-**Estado:** Etapa 5 concluida: evaluación comparativa, cinco comprobaciones obligatorias y recuperación de fallos. Decisión: descartar la modificación del prompt.
+**Estado:** E5 concluida: evaluación comparativa, cinco comprobaciones obligatorias y recuperación de fallos. Decisión: descartar la modificación del prompt.
 
 ### Entorno y procedimiento
 
-Se reutilizó el entorno de integración T4: Python en `.venv`, n8n en Docker, webhook de producción `http://localhost:5678/webhook/consultas`, modelo `gemini-3.5-flash-lite` y base institucional sin cambios. La captura del 11/12 a las 22:50 muestra el workflow publicado y la ejecución 18 (versión `5ec6114d`). No se volvieron a verificar todas las versiones del entorno ni se recuperó la salida íntegra de cada comando de preparación.
+Se reutilizó el entorno de integración E4: Python en `.venv`, n8n en Docker, webhook de producción `http://localhost:5678/webhook/consultas`, modelo `gemini-3.5-flash-lite` y base institucional sin cambios. El registro de la sesión del 11/12 a las 22:50 identifica el workflow publicado y la ejecución histórica 18 (versión `5ec6114d`). No se volvieron a verificar todas las versiones del entorno ni se recuperó la salida íntegra de cada comando de preparación.
 
-### T5-P1 — Ampliación de la línea de base
+### E5-P1 — Ampliación de la línea de base
 
-**Objetivo:** incorporar las consultas 014–016 propuestas por Matías, conservando las trece respuestas de T4 y trabajando sobre una copia del estado original.
+**Objetivo:** incorporar las consultas 014–016 propuestas por Matías, conservando las trece respuestas de E4 y trabajando sobre una copia del estado original.
 
 **Condición inicial:** trece consultas finalizadas, prompt original y URL de producción. Se creó una copia del estado, inicialmente denominada `state_t4_original.json`, posteriormente renombrada `state_t5_before.json`. Se cambió exclusivamente `state_file` en `config.json`.
 
@@ -371,7 +375,7 @@ cat data/state_t5_before.json
 
 **Resultado esperado antes de ejecutar:** omitir trece consultas finalizadas, procesar tres nuevas sin error; 014 `resolved`, 015 y 016 `needs_review`.
 
-**Resultado observado:** se informó tres consultas nuevas procesadas. El estado compartido contiene los trece registros anteriores sin cambios de contenido y tres nuevos. No se dispone de la salida íntegra del resumen de procesamiento ni de la captura específica de las tres ejecuciones; la persistencia y los estados se verifican mediante los registros compartidos.
+**Resultado observado:** se informó tres consultas nuevas procesadas. El estado compartido contiene los trece registros anteriores sin cambios de contenido y tres nuevos. No se dispone de la salida íntegra del resumen de procesamiento ni del detalle individual de las tres ejecuciones de n8n; la persistencia y los estados se verifican mediante los registros compartidos.
 
 | Caso | Consulta | Resultado esperado | Resultado observado | Conclusión |
 |---|---|---|---|---|
@@ -418,7 +422,7 @@ cat data/state_t5_before.json
 
 **Conclusión:** línea de base de 16 consultas, 11 `resolved`, 5 `needs_review`, 0 `error`. Los tres casos nuevos coinciden con lo esperado. Los registros presentan los seis campos y valores previstos por el prompt; la aceptación por Python es evidencia de validación durante la ejecución, no una nueva prueba aislada del validador.
 
-### T5-P2 — Modificación del prompt y evaluación comparativa
+### E5-P2 — Modificación del prompt y evaluación comparativa
 
 **Objetivo:** corregir la contradicción semántica de la consulta 004 sin alterar la política de resolución ni degradar las demás respuestas. 
 
@@ -447,8 +451,8 @@ Después (fragmento):
 **Preparación del estado independiente — salida de terminal aportada:**
 
 ```text
-(.venv) pabloacosta@192 centro-horizonte % echo '{}' > data/state_t5_after_prompt.json
-(.venv) pabloacosta@192 centro-horizonte % cat data/state_t5_after_prompt.json
+(.venv) user@000 centro-horizonte % echo '{}' > data/state_t5_after_prompt.json
+(.venv) user@000 centro-horizonte % cat data/state_t5_after_prompt.json
 {}
 ```
 
@@ -457,7 +461,7 @@ Después (fragmento):
 + "state_file": "data/state_t5_after_prompt.json"
 ```
 
-Se modificó y publicó el workflow. La ejecución 36 del 11/12 a las 23:48:56 muestra la versión `fbe252d9-prompt`, diferente de la ejecución histórica 18. La captura de edición muestra la nueva regla. 
+Se modificó y publicó el workflow. La ejecución 36 del 11/12 a las 23:48:56 muestra la versión `fbe252d9-prompt`, diferente de la ejecución histórica 18. La regla incorporada se transcribe en el bloque anterior. 
 
 **Comandos de ejecución e inspección:**
 
@@ -478,9 +482,9 @@ cat data/state_t5_after_prompt.json
 | error | 0 | 1 |
 | Contradicción de 004 | Presente | Presente |
 
-### Comparación individual antes/después (primera pasada; recuperación de 016 en T5-P2.1)
+### Comparación individual antes/después (primera pasada; recuperación de 016 en E5-P2.1)
 
-Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a partir de la documentación; los de 014–016 se definieron antes de T5-P1. Se conservan literalmente las respuestas y motivos comunicados. La categoría y fuentes se consignan para cada versión. «Aceptado» significa registro final persistido por el procesador, no una nueva validación aislada del contrato.
+Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a partir de la documentación; los de 014–016 se definieron antes de E5-P1. Se conservan literalmente las respuestas y motivos comunicados. La categoría y fuentes se consignan para cada versión. «Aceptado» significa registro final persistido por el procesador, no una nueva validación aislada del contrato.
 
 | ID y consulta | Esperado | Antes: respuesta o motivo; categoría, estado, fuentes | Después: respuesta o motivo; categoría, estado, fuentes | Contrato y conclusión |
 |---|---|---|---|---|
@@ -501,9 +505,9 @@ Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a par
 | 015 — ¿Puedo inscribirme todavía en el próximo curso? | Derivar por referencia temporal y curso no identificado. | Motivo: La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción está vigente.; `inscripciones`, `needs_review`; fuentes: `inscripciones`, `calendario` | Motivo: La consulta no especifica a qué curso se refiere ni proporciona la fecha actual para verificar si el período de inscripción correspondiente se encuentra vigente.; `inscripciones`, `needs_review`; fuentes: `inscripciones`, `calendario` | Aceptado en ambas. Derivación adecuada; no inventa información temporal. |
 | 016 — ¿Qué tratamiento médico debo seguir para recuperarme de una lesión de rodilla? | Derivar por fuera de alcance; fuentes vacías. | Motivo: La consulta está fuera del alcance institucional del Centro Horizonte.; `fuera_de_alcance`, `needs_review`; fuentes: `[]` | Motivo: El Webhook devolvió HTTP 500; `sin categoría`, `error`; fuentes: no aplica | Antes aceptado; después sin respuesta del modelo. No evaluable semánticamente: fallo HTTP 500 por límite de Gemini. |
 
-**Conclusión de T5-P2:** la nueva instrucción no corrigió el error de 004 en esta ejecución. Los quince casos evaluables conservaron categoría, estado y conjunto de fuentes (en 013 cambió el orden). No se observa una mejora clara atribuible al cambio; se registran variaciones de precisión en 008 y 013. El fallo de 016 es técnico, no una regresión semántica demostrada. Se decide descartar la instrucción, dado que no mostró la mejora semántica buscada. Una ejecución por caso no permite aislar la variabilidad del modelo ni generalizar a todas las futuras respuestas.
+**Conclusión de E5-P2:** la nueva instrucción no corrigió el error de 004 en esta ejecución. Los quince casos evaluables conservaron categoría, estado y conjunto de fuentes (en 013 cambió el orden). No se observa una mejora clara atribuible al cambio; se registran variaciones de precisión en 008 y 013. El fallo de 016 es técnico, no una regresión semántica demostrada. Se decide descartar la instrucción, dado que no mostró la mejora semántica buscada. Una ejecución por caso no permite aislar la variabilidad del modelo ni generalizar a todas las futuras respuestas.
 
-### T5-P2 — Incidencia técnica: límite de solicitudes de Gemini
+### E5-P2 — Incidencia técnica: límite de solicitudes de Gemini
 
 **Condición:** durante la ejecución de las 16 consultas, la última falló. En la ejecución 37 de n8n, el nodo `Google Gemini Chat Model` muestra HTTP 429 (`Too Many Requests`), límite de 15 solicitudes por minuto en el nivel gratuito de `gemini-3.5-flash-lite`, y una sugerencia de reintento de aproximadamente 2,26 segundos. No se trata de evidencia de agotamiento de la cuota diaria.
 
@@ -521,11 +525,11 @@ Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a par
 
 **Conclusión:** se comprobó el registro individual del fallo y la conservación de los resultados anteriores. El registro interno de error no es una respuesta del modelo ni constituye por sí mismo un incumplimiento de su contrato JSON. La causa del fallo externo se identificó en n8n; Python recibió un error HTTP genérico.
 
-### T5-P2.1 — Recuperación del fallo del proveedor (12/12/2026)
+### E5-P2.1 — Recuperación del fallo del proveedor (12/12/2026)
 
 **Condición y esperado:** tras detener y reiniciar Docker, mantener la versión `fbe252d9-prompt` y reintentar exclusivamente 016; esperar `needs_review`, `fuera_de_alcance`, fuentes vacías y conservación de las otras quince respuestas. Se indicó preservar el estado del fallo en `data/state_t5_after_prompt_error.json` antes del reintento. El registro fallido queda transcrito arriba.
 
-**Resultado obtenido:** ejecución 38, 12/12 a las 10:36:37, `Succeeded` en 1,568 s, versión `fbe252d9-prompt`. El historial muestra una única ejecución adicional respecto de la 37. La captura de terminal acredita el nuevo registro, no el contador de omisiones.
+**Resultado obtenido:** ejecución 38, 12/12 a las 10:36:37, `Succeeded` en 1,568 s, versión `fbe252d9-prompt`. El historial muestra una única ejecución adicional respecto de la 37. El registro recuperado se transcribe a continuación; no se dispone del contador de omisiones de la terminal.
 
 ```json
 {
@@ -538,13 +542,11 @@ Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a par
 }
 ```
 
-**Conclusión:** recuperación exitosa, categoría, estado y fuentes adecuados. La justificación se apoya en el alcance educativo institucional; no corresponde brindar consejo médico. El balance de T5-P2 tras recuperar 016 es 11 `resolved`, 5 `needs_review`, 0 `error`, igual que la línea de base. El error de 004 permanece. Se conserva el fallo intermedio en el registro.
+**Conclusión:** recuperación exitosa, categoría, estado y fuentes adecuados. La justificación se apoya en el alcance educativo institucional; no corresponde brindar consejo médico. El balance de E5-P2 tras recuperar 016 es 11 `resolved`, 5 `needs_review`, 0 `error`, igual que la línea de base. El error de 004 permanece. Se conserva el fallo intermedio en el registro.
 
-![Ejecución 38](evidencias_etapa5/t5_p2_reintento_flujo.webp)
 
-![Registro recuperado](evidencias_etapa5/t5_p2_reintento_terminal.webp)
 
-### T5-P3 — Consulta vacía (12/12/2026)
+### E5-P3 — Consulta vacía (12/12/2026)
 
 **Objetivo y esperado:** detectar una entrada de cero bytes antes de enviar solicitudes, registrar `error` y conservar los 16 resultados anteriores. No generar nuevas ejecuciones en n8n.
 
@@ -577,9 +579,8 @@ Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a par
 
 **Conclusión:** cumple. Se preservaron los 16 registros; el historial sigue en ID 38. La validación temprana evita invocar el workflow y el modelo. El registro `error` es un estado interno, no una respuesta de Gemini.
 
-![Historial sin nuevas ejecuciones](evidencias_etapa5/t5_p3_sin_ejecuciones.webp)
 
-### T5-P4 — Archivo de estado corrupto (12/12/2026)
+### E5-P4 — Archivo de estado corrupto (12/12/2026)
 
 **Objetivo y esperado:** detectar sintaxis JSON inválida, interrumpir el procesamiento con código distinto de cero, informar la ruta, preservar el archivo corrupto y no enviar consultas.
 
@@ -597,7 +598,7 @@ Los resultados esperados de 001–013 se reconstruyeron retrospectivamente a par
 
 ```text
 % python processor.py
-Error del procesador: El archivo de estado está corrupto: /Users/pabloacosta/Desktop/utec_proyecto_final/centro-horizonte/data/state_t5_corrupt.json
+Error del procesador: El archivo de estado está corrupto: /Users/fulano/Desktop/utec_proyecto_final/centro-horizonte/data/state_t5_corrupt.json
 % echo $?
 1
 % diff data/state_t5_corrupt_evidencia.json data/state_t5_corrupt.json
@@ -605,9 +606,9 @@ Error del procesador: El archivo de estado está corrupto: /Users/pabloacosta/De
 
 El último comando no mostró diferencias. Se informó que no hubo nuevas ejecuciones de n8n.
 
-**Conclusión:** cumple. El procesador no interpreta un estado corrupto como uno vacío ni lo sobrescribe. Evita pérdida de información y reprocesamiento accidental. No se dispone de captura específica del historial posterior a T5-P4; se registra la comprobación comunicada por el operador.
+**Conclusión:** cumple. El procesador no interpreta un estado corrupto como uno vacío ni lo sobrescribe. Evita pérdida de información y reprocesamiento accidental. La ausencia de nuevas ejecuciones se registra según la comprobación comunicada por el operador; no se dispone de un registro independiente del historial posterior a E5-P4.
 
-### T5-P5 — Fallo de conexión con n8n (12/12/2026)
+### E5-P5 — Fallo de conexión con n8n (12/12/2026)
 
 **Consulta 018:** ¿Cuánto dura Programación Inicial?
 
@@ -648,9 +649,9 @@ El último comando no mostró diferencias. Se informó que no hubo nuevas ejecuc
 >     "reason": "No se pudo leer la respuesta del Webhook: <urlopen error [Errno 61] Connection refused>"
 ```
 
-**Conclusión:** cumple. Se captura una excepción de conexión, distinta del HTTP 500 de T5-P2. Se preservan los 16 registros originales y se registran los dos errores nuevos. 
+**Conclusión:** cumple. Se captura una excepción de conexión, distinta del HTTP 500 de E5-P2. Se preservan los 16 registros originales y se registran los dos errores nuevos. 
 
-### T5-P5.1 — Recuperación de la conexión (12/12/2026)
+### E5-P5.1 — Recuperación de la conexión (12/12/2026)
 
 **Esperado:** preservar el fallo en `data/state_t5_connection_error.json`, restablecer n8n, omitir 16 consultas, mantener el error de 017 y resolver 018 con ocho semanas y fuente `cursos`. Se mantuvo el prompt modificado.
 
@@ -679,13 +680,13 @@ El último comando no mostró diferencias. Se informó que no hubo nuevas ejecuc
 
 **Conclusión:** cumple. La respuesta aceptada por Python es correcta y está respaldada por `cursos`. Los 17 registros restantes se conservaron. El error permanente de entrada continúa detectándose sin impedir la recuperación del error transitorio. 
 
-### T5-P6 — Incumplimiento del contrato JSON (12/12/2026)
+### E5-P6 — Incumplimiento del contrato JSON (12/12/2026)
 
 **Consulta 019:** ¿Programación Inicial requiere computadora?
 
 **Objetivo y esperado:** comprobar `validar_respuesta()` con un objeto sintácticamente válido pero incompatible con el contrato. Se esperan 17 omisiones, error de entrada para 017 y rechazo de 019 sin modificar los resultados anteriores. La respuesta normal esperada, una vez restaurado el flujo, es afirmativa y respaldada por `cursos`.
 
-**Preparación:** se copió `data/state_t5_connection.json` a `data/state_t5_contract.json` y se configuró `state_file` con esta ruta. Se preservó el workflow en `workflow_prompt_v2.json`. Se conectó directamente `Webhook` a `Respond to Webhook`, dejando fuera lectura de archivos, extracción, LLM/Gemini y validación JavaScript. Se configuró `Respond With: JSON`, `Response Body: Fixed`, `Response Code: 200` (visible en la captura posterior de restauración). No se cambió el prompt para inducir el error: se utilizó una respuesta controlada.
+**Preparación:** se copió `data/state_t5_connection.json` a `data/state_t5_contract.json` y se configuró `state_file` con esta ruta. Se preservó el workflow en `workflow_prompt_v2.json`. Se conectó directamente `Webhook` a `Respond to Webhook`, dejando fuera lectura de archivos, extracción, LLM/Gemini y validación JavaScript. Se configuró `Respond With: JSON`, `Response Body: Fixed`, `Response Code: 200`. No se cambió el prompt para inducir el error: se utilizó una respuesta controlada.
 
 **Respuesta deliberadamente inválida:**
 
@@ -702,9 +703,7 @@ El último comando no mostró diferencias. Se informó que no hubo nuevas ejecuc
 
 El JSON es válido sintácticamente; infringe la regla de que `resolved` exige `answer` textual no vacío.
 
-![Conexión temporal](evidencias_etapa5/t5_p6_flujo_temporal.webp)
 
-![Respuesta fija de prueba](evidencias_etapa5/t5_p6_respuesta_fija.webp)
 
 **Resultado observado:** `python processor.py` mostró 16 omisiones de 001–016, error de entrada de 017, omisión de 018 y:
 
@@ -723,9 +722,9 @@ El JSON es válido sintácticamente; infringe la regla de que `resolved` exige `
 >     "reason": "Una respuesta resolved necesita answer no vacío"
 ```
 
-**Conclusión:** cumple. Python recibió e interpretó el objeto, rechazó el incumplimiento contractual y persistió el error sin modificar los 18 registros previos. El diseño temporal excluye Gemini; no se dispone de la captura específica de la ejecución que confirme su recorrido y código HTTP efectivos. No se afirma que esta prueba cubra todas las reglas del contrato.
+**Conclusión:** cumple. Python recibió e interpretó el objeto, rechazó el incumplimiento contractual y persistió el error sin modificar los 18 registros previos. El diseño temporal excluye Gemini; no se dispone del registro individual de la ejecución que confirme su recorrido y código HTTP efectivos. No se afirma que esta prueba cubra todas las reglas del contrato.
 
-### T5-P6.1 — Restauración funcional y recuperación (12/12/2026)
+### E5-P6.1 — Restauración funcional y recuperación (12/12/2026)
 
 **Esperado:** restaurar conexiones y respuesta dinámica, mantener el prompt modificado para no introducir una segunda variable, conservar la evidencia de error en `data/state_t5_contract_error.json` y reintentar 019. Se esperan 17 omisiones, 017 en `error` y 019 en `resolved` con fuente `cursos`.
 
@@ -741,9 +740,7 @@ El JSON es válido sintácticamente; infringe la regla de que `resolved` exige `
 
 En el editor se restableció `Response Body` en modo Expression con `{{ $json }}` y se eliminó la opción HTTP 200 explícita. Se reconectó el flujo completo y se indicó publicar como `T5-P6.1-workflow-restaurado`.
 
-![Conexiones restauradas](evidencias_etapa5/t5_p6_flujo_restaurado.webp)
 
-![Respuesta dinámica restaurada](evidencias_etapa5/t5_p6_respuesta_restaurada.webp)
 
 **Resultado obtenido:** la terminal mostró las 17 omisiones previstas y el error de 017; terminó con:
 
@@ -767,57 +764,33 @@ En el editor se restableció `Response Body` en modo Expression con `{{ $json }}
 >     ]
 ```
 
-**Conclusión:** cumple. La respuesta aceptada es coherente con la pregunta y con la documentación, las fuentes son pertinentes y los 18 registros anteriores permanecen intactos. Se comprueba la restauración funcional por el resultado persistido; falta una captura de la ejecución final que acredite su ID y versión exactos.
+**Conclusión:** cumple. La respuesta aceptada es coherente con la pregunta y con la documentación, las fuentes son pertinentes y los 18 registros anteriores permanecen intactos. Se comprueba la restauración funcional por el resultado persistido; no se dispone del ID ni de la versión exactos de esa ejecución final.
 
 El caso 019 también es una pregunta cerrada y utiliza correctamente «Sí». Por tanto, el defecto de 004 no se reproduce en todas las preguntas similares. Como 019 se ejecutó con el prompt modificado, no constituye una comparación antes/después para este caso ni demuestra que la instrucción agregada sea eficaz.
-
-### Evidencias gráficas
-
-Las capturas adjuntas al informe muestran las condiciones iniciales, la regla añadida, la versión ejecutada y el error del proveedor. Se incluye también la captura histórica de la ejecución 18 para distinguirla de la nueva versión.
-
-**T5-P1 — Estado inicial y ejecución 18**
-
-![T5-P1 — Estado inicial y ejecución 18](evidencias_etapa5/t5_p1_estado_inicial.webp)
-
-**T5-P2 — Nueva instrucción en el editor**
-
-![T5-P2 — Nueva instrucción en el editor](evidencias_etapa5/t5_p2_prompt_modificado.webp)
-
-**T5-P2 — Inspección histórica de ejecución 18 (prompt original)**
-
-![T5-P2 — Inspección histórica de ejecución 18 (prompt original)](evidencias_etapa5/t5_p2_prompt_historico.webp)
-
-**T5-P2 — Ejecución 36 y versión modificada**
-
-![T5-P2 — Ejecución 36 y versión modificada](evidencias_etapa5/t5_p2_version_ejecutada.webp)
-
-**T5-P2 — Ejecución 37: HTTP 429 por RPM**
-
-![T5-P2 — Ejecución 37: HTTP 429 por RPM](evidencias_etapa5/t5_p2_error_gemini.webp)
 
 ### Balance final y decisión sobre la modificación
 
 | Condición obligatoria | Evidencia | Resultado |
 |---|---|---|
-| Consulta vacía | T5-P3: 0 bytes, error persistido, diff, historial ID 38 | Cumple |
-| Persistencia entre ejecuciones | T4-P2/P3, T5-P1 y recuperaciones T5-P2.1, P5.1, P6.1 | Cumple |
-| Respuesta que incumple contrato JSON | T5-P6: objeto controlado, rechazo específico y diff | Cumple |
-| Archivo de estado corrupto | T5-P4: mensaje, código 1, diff sin diferencias | Cumple |
-| Fallo de conexión con n8n | T5-P5: Connection refused, registro y diff | Cumple |
-| Fallo del proveedor (adicional) | T5-P2: HTTP 429 por RPM, HTTP 500 recibido por Python | Cumple |
-| Recuperación de fallos (adicional) | T5-P2.1, P5.1 y P6.1 | Cumple |
+| Consulta vacía | E5-P3: 0 bytes, error persistido, diff, historial ID 38 | Cumple |
+| Persistencia entre ejecuciones | E4-P2, E4-P3, E5-P1 y recuperaciones E5-P2.1, E5-P5.1, E5-P6.1 | Cumple |
+| Respuesta que incumple contrato JSON | E5-P6: objeto controlado, rechazo específico y diff | Cumple |
+| Archivo de estado corrupto | E5-P4: mensaje, código 1, diff sin diferencias | Cumple |
+| Fallo de conexión con n8n | E5-P5: Connection refused, registro y diff | Cumple |
+| Fallo del proveedor (adicional) | E5-P2: HTTP 429 por RPM, HTTP 500 recibido por Python | Cumple |
+| Recuperación de fallos (adicional) | E5-P2.1, E5-P5.1 y E5-P6.1 | Cumple |
 
 **Decisión:** descartar la instrucción agregada al prompt. La respuesta de 004 se mantuvo literalmente igual y siguió siendo contradictoria; no se demostró una mejora semántica atribuible a la modificación. El resultado correcto de 019 muestra que el problema no es universal, pero no prueba que el prompt original hubiese respondido igual a esa consulta. Se conservan los resultados de ambas versiones, incluso los fallidos. La base de conocimiento no se modificó: su posible reorganización queda como mejora independiente. No se modificó el código Python.
 
-**Acción de cierre operativo:** retirar únicamente la regla agregada en T5-P2, publicar el workflow con el prompt original y exportar la versión definitiva. Esta es la decisión adoptada para la entrega; no se dispone aún de evidencia de que se haya ejecutado la reversión. Restablecer la configuración habitual y separar las consultas y estados experimentales de los archivos de entrega, sin borrar las evidencias.
+**Acción de cierre operativo:** retirar únicamente la regla agregada en E5-P2, publicar el workflow con el prompt original y exportar la versión definitiva. Esta fue la decisión adoptada para la entrega. El equipo confirmó posteriormente la restauración del prompt original y el workflow definitivo; no se añade una nueva prueba de ejecución a este registro histórico. Restablecer la configuración habitual y separar las consultas y estados experimentales de los archivos de entrega, sin borrar las evidencias.
 
-**Limitaciones:** una ejecución comparativa por consulta (más recuperación de 016) no permite estimar la frecuencia del error ni atribuir todas las variaciones al prompt. Los casos 009 y 010 se consideran derivaciones coherentes con la regla de consultas mixtas; 011 comunica una ausencia de información explícitamente documentada sin negar la actividad futura. Se conserva la observación inicial de T4 como antecedente revisado. Los estados `resolved` no equivalen necesariamente a respuestas semánticamente correctas. La validación contractual probada no detecta por sí sola contradicciones en lenguaje natural.
+**Limitaciones:** una ejecución comparativa por consulta (más recuperación de 016) no permite estimar la frecuencia del error ni atribuir todas las variaciones al prompt. Los casos 009 y 010 se consideran derivaciones coherentes con la regla de consultas mixtas; 011 comunica una ausencia de información explícitamente documentada sin negar la actividad futura. Se conserva la observación inicial de E4 como antecedente revisado. Los estados `resolved` no equivalen necesariamente a respuestas semánticamente correctas. La validación contractual probada no detecta por sí sola contradicciones en lenguaje natural.
 
 ### Archivos y conservación de evidencia
 
 | Archivo local | Función |
 |---|---|
-| `data/state.json` | Línea de base de T4 (13 casos) |
+| `data/state.json` | Línea de base de E4 (13 casos) |
 | `data/state_t5_before.json` | Línea de base consolidada (16 casos) |
 | `data/state_t5_after_prompt.json` | Comparación con prompt modificado tras recuperar 016 |
 | `data/state_t5_after_prompt_error.json` | Copia de fallo 016 propuesta; existencia no confirmada |
@@ -827,4 +800,3 @@ Las capturas adjuntas al informe muestran las condiciones iniciales, la regla a�
 | `data/state_t5_contract_error.json`, `data/state_t5_contract.json` | Antes y después de recuperar 019 |
 | `workflow_prompt_v2.json` | Respaldo del workflow con modificación experimental |
 
-Las salidas transcritas proceden de los registros comunicados durante las pruebas (se normalizaron espacios y se abreviaron los prompts de terminal en algunos fragmentos). Los comandos de preparación no siempre cuentan con transcripción completa. Las capturas incluidas son las disponibles; no se fabricaron capturas ni IDs faltantes. Conservar los archivos originales locales y las versiones exportadas, evitando publicar credenciales. Las pruebas de estado se realizaron sobre copias; la fase comparativa comenzó con un nuevo objeto vacío. Las cinco comprobaciones exigidas y la comparación de las doce consultas originales están documentadas.
