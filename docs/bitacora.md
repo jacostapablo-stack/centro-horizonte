@@ -517,3 +517,86 @@ Se identificó la respuesta de `consulta_011` como un resultado pendiente de rev
 #### Próximos pasos y responsables
 
 Equipo: avanzar a la etapa de probar mejoras.
+
+---
+
+### 11/12/2026 – Tarea 5: diseño de pruebas y evaluación del prompt
+
+#### Fecha y participantes
+
+11 de diciembre de 2026. Pablo Acosta, incorporando los casos de prueba propuestos por Matías Cardozo.
+
+#### Propósito de la sesión
+
+Diseñar las pruebas de la etapa 5, consolidar la línea de base y evaluar una modificación del prompt a partir de los problemas detectados durante la integración.
+
+#### Cambios realizados y evidencia asociada
+
+- Reconstrucción documental de las trece consultas procesadas durante la etapa 4 y contraste con la base de conocimiento.
+- Incorporación de tres consultas propias propuestas por Matías, definiendo previamente los resultados esperados.
+- Consolidación de una línea de base de dieciséis consultas: once `resolved` y cinco `needs_review`.
+- Incorporación de una instrucción de coherencia lógica y semántica al prompt y nueva ejecución del paquete completo.
+- Registro de resultados, archivos JSON, salidas de terminal y capturas de n8n.
+
+#### Decisiones y motivos
+
+Se decidió modificar exclusivamente el prompt para evaluar su efecto sobre la contradicción semántica identificada en la consulta 004. Se mantuvieron constantes los demás componentes del sistema y se utilizaron archivos de estado independientes.
+
+#### Dificultades y cómo se investigaron
+
+La modificación no corrigió la respuesta de la consulta 004. Durante el procesamiento de la consulta 016 se superó el límite de solicitudes por minuto de Gemini, provocando un error HTTP 429 que n8n trasladó a Python como HTTP 500.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT para diseñar las pruebas, analizar el prompt y comparar los resultados. Las observaciones se contrastaron con la documentación institucional, los archivos de estado y las ejecuciones de n8n.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se revisaron las observaciones iniciales sobre las consultas 007, 009 y 011, reconsiderando la pertinencia de las fuentes y la aplicación de la política de derivación.
+
+#### Próximos pasos y responsables
+
+Pablo: comprobar la recuperación de la consulta 016, completar las pruebas técnicas obligatorias y consolidar el registro de resultados.
+
+---
+
+### 12/12/2026 – Tarea 5: pruebas de robustez y cierre de la evaluación
+
+#### Fecha y participantes
+
+12 de diciembre de 2026. Pablo Acosta.
+
+#### Propósito de la sesión
+
+Completar las comprobaciones técnicas de la etapa 5, evaluar los mecanismos de recuperación del sistema y consolidar las conclusiones experimentales.
+
+#### Cambios realizados y evidencia asociada
+
+- Recuperación exitosa de la consulta 016 tras el fallo del proveedor de IA.
+- Comprobación del comportamiento ante una consulta vacía y un archivo de estado corrupto.
+- Comprobación del fallo de conexión con n8n y recuperación tras reiniciar el contenedor.
+- Modificación temporal del workflow para generar una respuesta que incumpliera el contrato JSON, sin intervención de Gemini.
+- Restauración funcional del workflow y recuperación de la consulta afectada.
+- Consolidación del informe de la etapa 5 para incorporar a `docs/pruebas.md`, incluyendo comandos, resultados, comparaciones y capturas.
+
+#### Decisiones y motivos
+
+Se decidió descartar la modificación experimental del prompt porque no demostró mejorar la coherencia semántica de la consulta 004. Se conservaron las versiones experimentales y los resultados fallidos como evidencia.
+
+Las pruebas técnicas se realizaron sobre copias de los archivos de estado, preservando los resultados anteriores.
+
+#### Dificultades y cómo se investigaron
+
+Se provocaron deliberadamente distintos fallos para evaluar los mecanismos de validación, persistencia y recuperación. Las comprobaciones se realizaron mediante salidas de terminal, comparaciones con `diff` y registros de ejecución de n8n.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se utilizó ChatGPT como asistencia para diseñar las condiciones de prueba, interpretar las excepciones y sistematizar los resultados. Las conclusiones se respaldaron con evidencia experimental.
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se descartó la instrucción adicional incorporada al prompt por no demostrar la mejora esperada. Se conservaron las evidencias de la modificación y su evaluación.
+
+#### Próximos pasos y responsables
+
+Equipo: consolidar la documentación definitiva, revisar los requisitos de entrega y preparar la presentación y demostración del sistema.
