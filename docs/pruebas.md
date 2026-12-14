@@ -1068,3 +1068,48 @@ PRUEBA SUPERADA: campo question correctamente guardado.
 Las cuatro ejecuciones aportadas finalizaron con mensajes de prueba superada. Las aserciones respaldan los comportamientos específicos descritos, no la totalidad de la implementación. No se comprobaron la reutilización entre ejecuciones con carga de estados previos, las coincidencias con diferencias de espacios, la reutilización de `needs_review`, la exclusión de resultados `error` de la búsqueda, la compatibilidad con estados de la versión integrada ni el funcionamiento con n8n y Gemini reales. Tampoco se midieron tokens ni tiempos de procesamiento.
 
 Estos resultados corresponden exclusivamente a la versión experimental y no modifican los resultados de E4 y E5 de la versión de entrega. Los fundamentos de la propuesta y la decisión de no incorporarla se documentan en [`diseno.md`](diseno.md), sección 8.
+
+### E6-P1 — Reproducción del sistema desde una copia limpia del repositorio
+
+**Fecha:** 14/12/2026  
+**Responsable:** Pablo Acosta  
+**Versión del repositorio:** `43558f0` (rama `main`).
+
+#### Objetivo
+
+Comprobar la instalación y ejecución del sistema desde una copia limpia del repositorio público, siguiendo las instrucciones del README, sin reutilizar los archivos locales ni el almacenamiento de la instalación anterior.
+
+#### Procedimiento
+
+1. Detención del contenedor de la instalación original.
+2. Clonación del repositorio en el directorio `centro-horizonte-verificacion`.
+3. Verificación de la configuración de Docker Compose y del aislamiento de los volúmenes.
+4. Inicio del contenedor mediante `docker compose up -d --wait`.
+5. Configuración inicial de n8n, importación de `workflow.json`, configuración de la credencial de Gemini y publicación del workflow.
+6. Creación del entorno virtual de Python y del archivo `config.json`.
+7. Ejecución de `python processor.py` con las 12 consultas originales.
+8. Lectura del archivo `data/state.json` y segunda ejecución del procesador.
+
+#### Resultados
+
+| Indicador | Primera ejecución | Segunda ejecución |
+| --- | ---: | ---: |
+| Consultas procesadas | 12 | 0 |
+| Consultas omitidas | 0 | 12 |
+| `resolved` | 9 | — |
+| `needs_review` | 3 | — |
+| `error` | 0 | 0 |
+
+Se generó un volumen Docker independiente, conservando el de la instalación original. El procesador creó automáticamente el directorio `data/` y el archivo `state.json`.
+
+La distribución de estados coincidió con la obtenida durante la prueba de integración de la E4. En esta oportunidad, la respuesta de la consulta 004 no presentó la contradicción semántica registrada anteriormente:
+
+> El curso Programación Inicial es gratuito.
+
+En la segunda ejecución, el procesador omitió las 12 consultas por encontrarse finalizadas.
+
+#### Observaciones
+
+Se siguieron las instrucciones del README, alterando el orden de preparación del entorno Python y Docker e incorporando comprobaciones adicionales para verificar el aislamiento de ambas instalaciones.
+
+No fue necesario modificar el código fuente versionado. La prueba se realizó en macOS, utilizando Python 3.11, Docker y n8n 2.46.5.
