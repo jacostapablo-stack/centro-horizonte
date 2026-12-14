@@ -108,6 +108,139 @@ Las respuestas se guardaron en archivos JSON dentro de `docs/evidencias/`. Tambi
 
 **Interpretación:** el sistema identificó la categoría `calendario` y devolvió la fecha disponible en la información consultada. El estado `resolved` indica que la respuesta se generó sin requerir revisión humana.
 
+### E3-P4 — Prueba complementaria de consistencia de la clasificación temática 
+
+Se realizaron tres ejecuciones adicionales con la misma consulta sobre los requisitos de edad para inscribirse en Programación Inicial, la fecha de inicio del próximo grupo y la documentación necesaria para obtener el certificado.
+
+El objetivo fue observar la consistencia de la categoría principal asignada por el workflow cuando la consulta involucra distintas áreas de la base de conocimiento.
+
+**Consulta utilizada en las tres ejecuciones:**
+
+> Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?
+
+#### Ejecución `consulta_extra_006`
+
+**Solicitud enviada:**
+
+```powershell
+$body = @{
+    id = "consulta_extra_006"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method POST `
+    -ContentType "application/json; charset=utf-8" `
+    -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) |
+    ConvertTo-Json -Depth 10
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_006",
+  "category": "cursos",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica qué documentación se debe presentar para obtener el certificado al finalizar el curso.",
+  "sources": [
+    "institucion",
+    "cursos",
+    "inscripciones",
+    "calendario",
+    "certificaciones"
+  ]
+}
+```
+
+#### Ejecución `consulta_extra_007`
+
+**Solicitud enviada:**
+
+```powershell
+$consulta = @{
+    id = "consulta_extra_007"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $consulta
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_007",
+  "category": "inscripciones",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica la documentación requerida para obtener el certificado al finalizar el curso.",
+  "sources": [
+    "inscripciones",
+    "calendario",
+    "certificaciones",
+    "institucion"
+  ]
+}
+```
+
+#### Ejecución `consulta_extra_008`
+
+**Solicitud enviada:**
+
+```powershell
+$consulta = @{
+    id = "consulta_extra_008"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $consulta
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_008",
+  "category": "inscripciones",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica la documentación exacta necesaria para obtener el certificado, lo que requiere revisión.",
+  "sources": [
+    "cursos",
+    "inscripciones",
+    "calendario",
+    "certificaciones"
+  ]
+}
+```
+
+#### Comparación de resultados
+
+| ID | Categoría principal | Estado |
+|---|---|---|
+| `consulta_extra_006` | `cursos` | `needs_review` |
+| `consulta_extra_007` | `inscripciones` | `needs_review` |
+| `consulta_extra_008` | `inscripciones` | `needs_review` |
+
+Las tres ejecuciones utilizaron exactamente la misma pregunta y finalizaron en `needs_review`, debido a que la base de conocimiento no especifica la documentación necesaria para obtener el certificado.
+
+La categoría principal varió: `cursos` en la ejecución 006 e `inscripciones` en las ejecuciones 007 y 008. Las fuentes consultadas también presentaron diferencias.
+
+Estos resultados muestran una variación en la asignación de la categoría principal ante una consulta que involucra varias áreas. Sin embargo, las tres ejecuciones no permiten concluir que el orden de prioridad de las categorías sea, por sí solo, la causa de esa variación.
+
+La información faltante sobre la documentación del certificado fue identificada en los tres casos y derivada correctamente a revisión humana.
+
 ### 5. ¿Qué demuestra el recorrido del workflow?
 
 En conjunto, las pruebas permiten observar tres comportamientos:
@@ -786,138 +919,7 @@ El caso 019 también es una pregunta cerrada y utiliza correctamente «Sí». Po
 
 **Limitaciones:** una ejecución comparativa por consulta (más recuperación de 016) no permite estimar la frecuencia del error ni atribuir todas las variaciones al prompt. Los casos 009 y 010 se consideran derivaciones coherentes con la regla de consultas mixtas; 011 comunica una ausencia de información explícitamente documentada sin negar la actividad futura. Se conserva la observación inicial de E4 como antecedente revisado. Los estados `resolved` no equivalen necesariamente a respuestas semánticamente correctas. La validación contractual probada no detecta por sí sola contradicciones en lenguaje natural.
 
-### E5-P7 — Seguimiento de la clasificación temática (13/12/2026)
 
-Se realizaron tres ejecuciones adicionales con la misma consulta sobre los requisitos de edad para inscribirse en Programación Inicial, la fecha de inicio del próximo grupo y la documentación necesaria para obtener el certificado.
-
-El objetivo fue observar la consistencia de la categoría principal asignada por el workflow cuando la consulta involucra distintas áreas de la base de conocimiento.
-
-**Consulta utilizada en las tres ejecuciones:**
-
-> Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?
-
-#### Ejecución `consulta_extra_006`
-
-**Solicitud enviada:**
-
-```powershell
-$body = @{
-    id = "consulta_extra_006"
-    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-    -Uri "http://localhost:5678/webhook/consultas" `
-    -Method POST `
-    -ContentType "application/json; charset=utf-8" `
-    -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) |
-    ConvertTo-Json -Depth 10
-```
-
-**Resultado:**
-
-```json
-{
-  "id": "consulta_extra_006",
-  "category": "cursos",
-  "status": "needs_review",
-  "answer": null,
-  "reason": "La base de conocimiento no especifica qué documentación se debe presentar para obtener el certificado al finalizar el curso.",
-  "sources": [
-    "institucion",
-    "cursos",
-    "inscripciones",
-    "calendario",
-    "certificaciones"
-  ]
-}
-```
-
-#### Ejecución `consulta_extra_007`
-
-**Solicitud enviada:**
-
-```powershell
-$consulta = @{
-    id = "consulta_extra_007"
-    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
-} | ConvertTo-Json -Depth 5
-
-Invoke-RestMethod `
-    -Uri "http://localhost:5678/webhook/consultas" `
-    -Method Post `
-    -ContentType "application/json" `
-    -Body $consulta
-```
-
-**Resultado:**
-
-```json
-{
-  "id": "consulta_extra_007",
-  "category": "inscripciones",
-  "status": "needs_review",
-  "answer": null,
-  "reason": "La base de conocimiento no especifica la documentación requerida para obtener el certificado al finalizar el curso.",
-  "sources": [
-    "inscripciones",
-    "calendario",
-    "certificaciones",
-    "institucion"
-  ]
-}
-```
-
-#### Ejecución `consulta_extra_008`
-
-**Solicitud enviada:**
-
-```powershell
-$consulta = @{
-    id = "consulta_extra_008"
-    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
-} | ConvertTo-Json -Depth 5
-
-Invoke-RestMethod `
-    -Uri "http://localhost:5678/webhook/consultas" `
-    -Method Post `
-    -ContentType "application/json" `
-    -Body $consulta
-```
-
-**Resultado:**
-
-```json
-{
-  "id": "consulta_extra_008",
-  "category": "inscripciones",
-  "status": "needs_review",
-  "answer": null,
-  "reason": "La base de conocimiento no especifica la documentación exacta necesaria para obtener el certificado, lo que requiere revisión.",
-  "sources": [
-    "cursos",
-    "inscripciones",
-    "calendario",
-    "certificaciones"
-  ]
-}
-```
-
-#### Comparación de resultados
-
-| ID | Categoría principal | Estado |
-|---|---|---|
-| `consulta_extra_006` | `cursos` | `needs_review` |
-| `consulta_extra_007` | `inscripciones` | `needs_review` |
-| `consulta_extra_008` | `inscripciones` | `needs_review` |
-
-Las tres ejecuciones utilizaron exactamente la misma pregunta y finalizaron en `needs_review`, debido a que la base de conocimiento no especifica la documentación necesaria para obtener el certificado.
-
-La categoría principal varió: `cursos` en la ejecución 006 e `inscripciones` en las ejecuciones 007 y 008. Las fuentes consultadas también presentaron diferencias.
-
-Estos resultados muestran una variación en la asignación de la categoría principal ante una consulta que involucra varias áreas. Sin embargo, las tres ejecuciones no permiten concluir que el orden de prioridad de las categorías sea, por sí solo, la causa de esa variación.
-
-La información faltante sobre la documentación del certificado fue identificada en los tres casos y derivada correctamente a revisión humana.
 
 ### Archivos y conservación de evidencia
 
@@ -933,3 +935,136 @@ La información faltante sobre la documentación del certificado fue identificad
 | `data/state_t5_contract_error.json`, `data/state_t5_contract.json` | Antes y después de recuperar 019 |
 | `workflow_prompt_v2.json` | Respaldo del workflow con modificación experimental |
 
+## Etapa 6 — Consolidación de la entrega y preparación de la defensa (E6): pruebas adicionales de una modificación experimental del procesador Python
+
+**Responsable:** Matías Cardozo.
+
+**Objetivo:** comprobar de forma aislada la detección y reutilización de preguntas repetidas, el tratamiento de líneas vacías y la conservación del texto de las preguntas en los registros persistidos de la versión experimental de `processor.py`.
+
+### Entorno y procedimiento
+
+Las pruebas se realizaron mediante scripts ejecutados con `python3 -`, importando el módulo `processor`. Se sustituyó temporalmente `processor.call_n8n` por una función que devuelve un objeto con los seis campos del contrato JSON y, cuando corresponde, registra las llamadas en una lista. Se utilizaron directorios temporales creados con `tempfile.TemporaryDirectory()`, archivos de texto sintéticos y un archivo de estado independiente por ejecución. Los diccionarios de resultados se inicializaron vacíos.
+
+No se utilizó un webhook real ni se realizaron solicitudes a Gemini. No se dispone de la versión exacta del intérprete ni del identificador del commit experimental en el registro aportado.
+
+La respuesta simulada utilizada en las pruebas fue:
+
+```python
+return {
+    "id": datos["id"],
+    "category": "cursos",
+    "status": "resolved",
+    "answer": "Respuesta de prueba",
+    "reason": None,
+    "sources": ["cursos"],
+}
+```
+
+### E6-EXP-P1 — Detección de preguntas repetidas en diferentes archivos
+
+**Objetivo y esperado:** procesar tres preguntas, dos de ellas iguales salvo por las mayúsculas, generar dos llamadas simuladas y conservar tres registros independientes.
+
+**Preparación y procedimiento:** se crearon `primero.txt`, con dos líneas (`¿Qué cursos ofrecen?` y `¿Cuáles son los horarios?`), y `segundo.txt`, con `¿QUÉ CURSOS OFRECEN?`. Se sustituyó `processor.call_n8n` por `llamada_falsa`, que agrega los datos recibidos a `llamadas` y devuelve la respuesta simulada. Se ejecutó `processor.procesar_consultas()` con la URL `webhook-falso`, la carpeta temporal, la ruta de estado y el diccionario de resultados.
+
+**Comprobaciones ejecutadas:**
+
+```python
+assert len(llamadas) == 2
+assert len(resultados) == 3
+assert resultados["segundo_001"]["answer"] == "Respuesta de prueba"
+assert resultados["segundo_001"]["question"] == "¿QUÉ CURSOS OFRECEN?"
+```
+
+**Salida de terminal:**
+
+```text
+[PROCESANDO] primero_001
+[CORRECTO] primero_001: resolved
+[PROCESANDO] primero_002
+[CORRECTO] primero_002: resolved
+[DUPLICADA] segundo_001: se reutilizó un resultado anterior.
+
+--- RESULTADOS DE LA PRUEBA ---
+Llamadas simuladas a n8n: 2
+Preguntas guardadas: 3
+Error general: False
+
+PRUEBA SUPERADA
+```
+
+Se realizó una segunda ejecución independiente con los mismos archivos de entrada y una nueva carpeta temporal, utilizando una función simulada denominada `n8n_falso`. Se comprobaron nuevamente las dos llamadas, los tres registros y el texto de `segundo_001`. La terminal mostró los mismos mensajes de procesamiento y duplicación y finalizó con `PRUEBA SUPERADA`.
+
+**Conclusión:** se comprobó la reutilización de un resultado para una pregunta repetida con diferente identificador y capitalización, dentro de una misma ejecución. No se comprobó en este caso la recuperación de resultados de una ejecución anterior.
+
+### E6-EXP-P2 — Tratamiento de una línea vacía y persistencia
+
+**Objetivo y esperado:** registrar un error para una línea vacía, continuar procesando las otras dos preguntas y conservar los tres registros en el archivo de estado.
+
+**Preparación y procedimiento:** se creó `consultas.txt` con el contenido `¿Qué cursos ofrecen?\n\n¿Cuáles son los horarios?`, es decir, dos preguntas separadas por una línea vacía. Se ejecutó el procesador con la función simulada y se recuperó el estado mediante `json.load()`.
+
+**Comprobaciones ejecutadas:**
+
+```python
+assert len(llamadas) == 2
+assert len(guardado) == 3
+assert guardado["consultas_001"]["status"] == "resolved"
+assert guardado["consultas_002"]["status"] == "error"
+assert guardado["consultas_003"]["status"] == "resolved"
+```
+
+**Salida de terminal:**
+
+```text
+[PROCESANDO] consultas_001
+[CORRECTO] consultas_001: resolved
+[ERROR] consultas_002: La pregunta está vacía
+[PROCESANDO] consultas_003
+[CORRECTO] consultas_003: resolved
+PRUEBA SUPERADA: preguntas vacías y persistencia
+```
+
+**Conclusión:** se comprobó el rechazo de una línea vacía sin realizar una llamada simulada para ella, la continuidad del procesamiento y la persistencia de los tres registros.
+
+### E6-EXP-P3 — Conservación del campo `question`
+
+**Objetivo y esperado:** verificar que los registros persistidos de dos preguntas equivalentes con diferente capitalización conserven sus respectivos textos.
+
+**Preparación y procedimiento:** se crearon `primero.txt` con `¿Qué cursos ofrecen?` y `segundo.txt` con `¿QUÉ CURSOS OFRECEN?`. Se ejecutó el procesador con la respuesta simulada, se recuperó el archivo JSON mediante `json.load()` y se comprobó el contenido de los registros.
+
+**Comprobaciones ejecutadas:**
+
+```python
+for identificador, resultado in guardado.items():
+    assert "question" in resultado
+    assert isinstance(resultado["question"], str)
+    print(identificador, "->", resultado["question"])
+
+assert guardado["primero_001"]["question"] == "¿Qué cursos ofrecen?"
+assert guardado["segundo_001"]["question"] == "¿QUÉ CURSOS OFRECEN?"
+```
+
+**Salida de terminal:**
+
+```text
+[PROCESANDO] primero_001
+[CORRECTO] primero_001: resolved
+[DUPLICADA] segundo_001: se reutilizó un resultado anterior.
+primero_001 -> ¿Qué cursos ofrecen?
+segundo_001 -> ¿QUÉ CURSOS OFRECEN?
+
+PRUEBA SUPERADA: campo question correctamente guardado.
+```
+
+**Conclusión:** se verificó que ambos registros conservaron el campo `question` con el texto y capitalización correspondientes. No se realizó una comprobación independiente de la copia profunda de todas las estructuras internas del resultado.
+
+### Balance y alcance de las comprobaciones
+
+| Caso | Resultado observado | Conclusión |
+|---|---|---|
+| E6-EXP-P1 (dos ejecuciones independientes) | Dos llamadas simuladas y tres registros en cada ejecución | Detección de duplicados comprobada |
+| E6-EXP-P2 | Dos llamadas simuladas; dos registros `resolved` y uno `error` en el JSON | Tratamiento de línea vacía y persistencia comprobados |
+| E6-EXP-P3 | Dos registros persistidos con sus respectivos textos | Conservación del campo `question` comprobada |
+
+Las cuatro ejecuciones aportadas finalizaron con mensajes de prueba superada. Las aserciones respaldan los comportamientos específicos descritos, no la totalidad de la implementación. No se comprobaron la reutilización entre ejecuciones con carga de estados previos, las coincidencias con diferencias de espacios, la reutilización de `needs_review`, la exclusión de resultados `error` de la búsqueda, la compatibilidad con estados de la versión integrada ni el funcionamiento con n8n y Gemini reales. Tampoco se midieron tokens ni tiempos de procesamiento.
+
+Estos resultados corresponden exclusivamente a la versión experimental y no modifican los resultados de E4 y E5 de la versión de entrega. Los fundamentos de la propuesta y la decisión de no incorporarla se documentan en [`diseno.md`](diseno.md), sección 8.
