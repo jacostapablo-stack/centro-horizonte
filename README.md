@@ -346,6 +346,7 @@ También se comprobaron las cinco condiciones obligatorias de E5: consulta vací
 
 ## 10. Documentación complementaria
 
+- [Uso responsable de IA](docs/uso_responsable_ia.md)
 - [Diseño de la solución](docs/diseno.md): arquitectura y decisiones técnicas.
 - [Bitácora del proyecto](docs/bitacora.md): contribuciones del equipo, decisiones y uso de IA.
 - [Registro de pruebas](docs/pruebas.md): procedimientos, evidencias, resultados y conclusiones de E4 y E5, además de las pruebas del workflow.
