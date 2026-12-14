@@ -786,6 +786,139 @@ El caso 019 también es una pregunta cerrada y utiliza correctamente «Sí». Po
 
 **Limitaciones:** una ejecución comparativa por consulta (más recuperación de 016) no permite estimar la frecuencia del error ni atribuir todas las variaciones al prompt. Los casos 009 y 010 se consideran derivaciones coherentes con la regla de consultas mixtas; 011 comunica una ausencia de información explícitamente documentada sin negar la actividad futura. Se conserva la observación inicial de E4 como antecedente revisado. Los estados `resolved` no equivalen necesariamente a respuestas semánticamente correctas. La validación contractual probada no detecta por sí sola contradicciones en lenguaje natural.
 
+### E5-P7 — Seguimiento de la clasificación temática (13/12/2026)
+
+Se realizaron tres ejecuciones adicionales con la misma consulta sobre los requisitos de edad para inscribirse en Programación Inicial, la fecha de inicio del próximo grupo y la documentación necesaria para obtener el certificado.
+
+El objetivo fue observar la consistencia de la categoría principal asignada por el workflow cuando la consulta involucra distintas áreas de la base de conocimiento.
+
+**Consulta utilizada en las tres ejecuciones:**
+
+> Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?
+
+#### Ejecución `consulta_extra_006`
+
+**Solicitud enviada:**
+
+```powershell
+$body = @{
+    id = "consulta_extra_006"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method POST `
+    -ContentType "application/json; charset=utf-8" `
+    -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) |
+    ConvertTo-Json -Depth 10
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_006",
+  "category": "cursos",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica qué documentación se debe presentar para obtener el certificado al finalizar el curso.",
+  "sources": [
+    "institucion",
+    "cursos",
+    "inscripciones",
+    "calendario",
+    "certificaciones"
+  ]
+}
+```
+
+#### Ejecución `consulta_extra_007`
+
+**Solicitud enviada:**
+
+```powershell
+$consulta = @{
+    id = "consulta_extra_007"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $consulta
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_007",
+  "category": "inscripciones",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica la documentación requerida para obtener el certificado al finalizar el curso.",
+  "sources": [
+    "inscripciones",
+    "calendario",
+    "certificaciones",
+    "institucion"
+  ]
+}
+```
+
+#### Ejecución `consulta_extra_008`
+
+**Solicitud enviada:**
+
+```powershell
+$consulta = @{
+    id = "consulta_extra_008"
+    question = "Quiero inscribirme en Programación Inicial. ¿Qué requisitos de edad necesito cumplir, cuándo comienza el próximo grupo y qué documentación debo presentar para obtener el certificado al finalizar?"
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod `
+    -Uri "http://localhost:5678/webhook/consultas" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $consulta
+```
+
+**Resultado:**
+
+```json
+{
+  "id": "consulta_extra_008",
+  "category": "inscripciones",
+  "status": "needs_review",
+  "answer": null,
+  "reason": "La base de conocimiento no especifica la documentación exacta necesaria para obtener el certificado, lo que requiere revisión.",
+  "sources": [
+    "cursos",
+    "inscripciones",
+    "calendario",
+    "certificaciones"
+  ]
+}
+```
+
+#### Comparación de resultados
+
+| ID | Categoría principal | Estado |
+|---|---|---|
+| `consulta_extra_006` | `cursos` | `needs_review` |
+| `consulta_extra_007` | `inscripciones` | `needs_review` |
+| `consulta_extra_008` | `inscripciones` | `needs_review` |
+
+Las tres ejecuciones utilizaron exactamente la misma pregunta y finalizaron en `needs_review`, debido a que la base de conocimiento no especifica la documentación necesaria para obtener el certificado.
+
+La categoría principal varió: `cursos` en la ejecución 006 e `inscripciones` en las ejecuciones 007 y 008. Las fuentes consultadas también presentaron diferencias.
+
+Estos resultados muestran una variación en la asignación de la categoría principal ante una consulta que involucra varias áreas. Sin embargo, las tres ejecuciones no permiten concluir que el orden de prioridad de las categorías sea, por sí solo, la causa de esa variación.
+
+La información faltante sobre la documentación del certificado fue identificada en los tres casos y derivada correctamente a revisión humana.
+
 ### Archivos y conservación de evidencia
 
 | Archivo local | Función |
