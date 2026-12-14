@@ -602,3 +602,56 @@ Se descartó la instrucción adicional incorporada al prompt por no demostrar la
 #### Próximos pasos y responsables
 
 Equipo: avanzar a la Etapa 6 — Consolidación de la entrega y preparación de la defensa (E6): consolidar la documentación definitiva, revisar los requisitos de entrega y preparar la presentación y demostración del sistema.
+---
+
+### 13/12/2026 – E6: Consolidación de la documentación y preparación de la defensa
+
+#### Fecha y participantes
+
+13 de diciembre de 2026. Pablo Acosta, Matías Cardozo y Noelia Rodríguez. Reunión mediante llamada grupal de WhatsApp.
+
+#### Propósito de la sesión
+
+Consolidar la documentación final, evaluar colectivamente el proceso de desarrollo y establecer los criterios para la presentación oral y las actividades pendientes antes de la entrega.
+
+#### Cambios realizados y evidencia asociada
+
+- Consolidación de la documentación final del proyecto.
+- Lectura, discusión y redacción colectiva del documento `uso_responsable_ia.md`.
+- Evaluación general del proceso de desarrollo para estructurar la presentación.
+- Evaluación de la propuesta experimental de Matías para detectar preguntas repetidas y reutilizar resultados anteriores sin realizar nuevas solicitudes a n8n.
+
+#### Decisiones y motivos
+
+Se propone estructurar la presentación a partir de la experiencia de cada integrante durante el desarrollo del proyecto. Se acuerda adoptar este criterio y establecer la siguiente distribución de las intervenciones:
+
+- **Matías:** apertura de la presentación, repaso de los acuerdos iniciales y de las diferentes etapas del proceso de desarrollo.
+- **Noelia:** exposición de los aspectos vinculados al desarrollo del workflow de n8n.
+- **Pablo:** exposición de los aspectos vinculados a la documentación, la integración y las pruebas del sistema.
+
+#### Dificultades
+
+El tiempo disponible antes de la entrega constituyó una limitación para completar la evaluación de la propuesta experimental y garantizar la comprensión de las modificaciones por parte de todos los integrantes.
+
+#### Uso de IA o ayuda externa y cómo se verificó
+
+Se realizó una evaluación colectiva del uso de herramientas de inteligencia artificial durante el desarrollo del proyecto.
+
+Las reflexiones sobre el tratamiento de los datos, las herramientas y procesos utilizados, la seguridad, la privacidad y las limitaciones de la solución se incorporaron al documento [uso_responsable_ia.md](uso_responsable_ia.md).
+
+#### Material generado que se corrigió o descartó y motivo
+
+Se acordó no incorporar definitivamente la modificación experimental para detectar preguntas repetidas y reutilizar resultados anteriores.
+
+Aunque la propuesta cuenta con pruebas aisladas satisfactorias, el tiempo disponible no permitió completar su evaluación integral ni garantizar la comprensión colectiva del código agregado.
+
+Se decidió conservar la documentación de la propuesta y las pruebas realizadas como parte del proceso de desarrollo y como perspectiva de mejora.
+
+#### Próximos pasos y responsables
+
+Todo el equipo:
+
+- Continuar trabajando en la presentación de acuerdo con los criterios definidos.
+- Completar la consolidación de la documentación.
+- Realizar una prueba de reproducción del sistema desde una copia limpia del repositorio.
+- Realizar la entrega el lunes 14 de diciembre de 2026, a las 12:00 horas.

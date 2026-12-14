@@ -812,3 +812,54 @@ También se incluye la captura del recorrido completo del workflow en n8n y los 
 - [Prueba 019](evidencias/prueba_019.json)
 - [Prueba de producción 001](evidencias/produccion_001.json)
 - [Captura del workflow completo](evidencias/workflow_completo.png)
+## 8. Propuesta experimental de reutilización de resultados de consultas repetidas
+
+### 8.1. Identificación del problema
+
+La versión integrada del procesador Python evita volver a enviar a n8n las consultas cuyo identificador se encuentra asociado a un estado final (`resolved` o `needs_review`). Sin embargo, cuando dos archivos con identificadores diferentes contienen la misma pregunta, este mecanismo no permite reconocer la coincidencia y reutilizar el resultado anterior.
+
+La detección de preguntas repetidas constituye una oportunidad de mejora para reducir las solicitudes innecesarias a n8n y Gemini mediante el aprovechamiento de los resultados persistidos.
+
+### 8.2. Solución propuesta
+
+Matías Cardozo desarrolló una versión experimental de `processor.py` que incorpora la comparación del contenido de las preguntas. La propuesta incluye el almacenamiento del texto de la consulta en el campo `question` del registro local y la incorporación de dos funciones.
+
+```python
+def normalizar_pregunta(pregunta):
+    """Ignora diferencias de mayúsculas y espacios al comparar preguntas."""
+    return " ".join(pregunta.casefold().split())
+```
+
+La función utiliza `casefold()` para comparar sin distinguir mayúsculas y minúsculas, `split()` para separar el texto y `join()` para reconstruirlo con un único espacio entre palabras. La comparación conserva las diferencias de puntuación y redacción; no busca equivalencias semánticas.
+
+```python
+def buscar_pregunta_repetida(pregunta, estados):
+    """Devuelve el resultado de una pregunta igual que ya fue procesada."""
+    pregunta_normalizada = normalizar_pregunta(pregunta)
+
+    for resultado in estados.values():
+        if (
+            isinstance(resultado, dict)
+            and resultado.get("status") in ESTADOS_FINALES
+            and isinstance(resultado.get("question"), str)
+        ):
+            if normalizar_pregunta(resultado["question"]) == pregunta_normalizada:
+                return resultado
+    return None
+```
+
+La función busca coincidencias entre los resultados con estados finales y excluye los registros en estado `error`. Según la implementación descrita, cuando encuentra una coincidencia, utiliza `deepcopy()` para copiar el resultado anterior, asignarle el nuevo identificador y conservar el texto de la nueva pregunta. Si no encuentra coincidencias, se mantiene la comunicación habitual con n8n.
+
+La versión experimental también modifica el mecanismo de adquisición: considera cada línea de un archivo de texto como una consulta independiente y combina el nombre del archivo con el número de línea para identificarla. Por ejemplo, `consultas.txt` genera identificadores como `consultas_001` y `consultas_002`.
+
+La detección de coincidencias mediante programación convencional podría reducir las solicitudes al proveedor de IA sin requerir nuevas operaciones del modelo. Las comprobaciones aisladas de esta propuesta se documentan en [`pruebas.md`](pruebas.md), en el apartado de pruebas adicionales de E6.
+
+### 8.3. Aspectos pendientes y decisión sobre su incorporación
+
+El cambio de identificación requiere evaluar la compatibilidad con los estados persistidos de la versión integrada, cuyos identificadores corresponden al nombre del archivo y cuyos registros no incluyen `question`. También requiere considerar la correspondencia entre identificadores y preguntas cuando se modifica el orden de las líneas de un archivo.
+
+La reutilización de resultados plantea, además, la necesidad de evaluar su vigencia ante cambios en la base de conocimiento y la posibilidad de reproducir errores semánticos de respuestas anteriores. Una alternativa de diseño consiste en estudiar la detección de duplicados independientemente del cambio de adquisición, conservando una consulta por archivo y los identificadores originales.
+
+Durante la Etapa 6 — Consolidación de la entrega y preparación de la defensa (E6), se decidió no incorporar la modificación experimental a la versión definitiva. Aunque las pruebas aisladas aportadas por Matías muestran resultados satisfactorios, el tiempo disponible antes de la entrega no permitió completar la revisión colectiva del código, asegurar que los demás integrantes comprendieran las modificaciones ni realizar las comprobaciones de integración y regresión necesarias.
+
+Se mantiene la versión previamente integrada, probada y documentada. La propuesta se conserva como una línea de mejora futura, cuya incorporación requiere verificar su adecuación a la especificación técnica, evaluar sus efectos sobre la persistencia y asegurar la comprensión de la implementación por parte de todo el equipo.
