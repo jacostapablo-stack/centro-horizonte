@@ -408,7 +408,7 @@ Implementar y verificar un flujo de atención de consultas institucionales en n8
 #### Cambios realizados y evidencia asociada
 
 - Se construyó el workflow `My workflow` con un Webhook en la ruta `consultas`, lectura de `knowledge_base.md`, extracción del contenido, procesamiento mediante `Basic LLM Chain` y `Google Gemini Chat Model`, validación mediante JavaScript y respuesta al Webhook.
-- Se configuró Gemini 3.5 Flash Lite y se verificó que el timeout del workflow estuviera establecido en un minuto.
+- Se configuró Gemini 3.5 Flash Lite. Durante las pruebas iniciales, el tiempo máximo de ejecución del workflow estaba configurado en un segundo.
 - Se publicó el workflow y se comprobó el endpoint de producción `http://localhost:5678/webhook/consultas`.
 - **Prueba `prueba_017`:** consulta sobre los requisitos para inscribirse en Programación Inicial. Resultado: `resolved`, categoría `inscripciones`. La respuesta informó los requisitos documentados: edad mínima de 16 años, correo electrónico y formulario electrónico; no se requiere experiencia laboral previa.
 - **Prueba `prueba_019`:** consulta sobre el costo de inscripción en cuotas. Resultado: `needs_review`, categoría `inscripciones`, debido a que no se encontró información publicada que permitiera responder.
@@ -420,7 +420,7 @@ Se estableció el uso exclusivo de `knowledge_base.md` como fuente de informaci�
 
 #### Dificultades y cómo se investigaron
 
-Durante las pruebas se observaron ejecuciones abortadas (`AbortError`). Se revisó la configuración de tiempo de ejecución del workflow y se verificó que el timeout configurado en n8n es de un minuto.
+Durante las pruebas realizadas en clase se detectaron ejecuciones abortadas (`AbortError`), debido a que el tiempo máximo de ejecución del workflow estaba configurado en un segundo. Posteriormente, se aumentó este límite a un minuto, tras lo cual el workflow volvió a ejecutarse correctamente y las pruebas pudieron continuar con normalidad.
 
 #### Uso de IA o ayuda externa y cómo se verificó
 
